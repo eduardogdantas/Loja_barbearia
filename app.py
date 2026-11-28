@@ -17,23 +17,6 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from sqlalchemy import inspect, text, func
 
 load_dotenv()
-app = Flask(__name__)
-app.config.update(
-    SECRET_KEY=os.getenv("SECRET_KEY", "dev-troque-em-producao"),
-    SQLALCHEMY_DATABASE_URI=os.getenv(
-        "DATABASE_URL",
-        "mysql+pymysql://root:senha@localhost:3306/loja_barbearia?charset=utf8mb4"),
-    SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
-    SESSION_COOKIE_SECURE=os.getenv("COOKIE_SECURE") == "1",
-    MAX_CONTENT_LENGTH=5 * 1024 * 1024,
-    REMEMBER_COOKIE_DURATION=timedelta(days=30), REMEMBER_COOKIE_SAMESITE="Lax",
-    REMEMBER_COOKIE_SECURE=os.getenv("COOKIE_SECURE") == "1")
-if os.getenv("BEHIND_PROXY") == "1":  # atrás do Nginx/HTTPS
-    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
-db = SQLAlchemy(app)
-login = LoginManager(app)
-login.login_view = "entrar"
-login.login_message = None  # sem aviso ao redirecionar para o login
 
 raw_db_url = (
     os.getenv("DATABASE_URL")
@@ -42,11 +25,25 @@ raw_db_url = (
 )
 if raw_db_url.startswith("mysql://"):
     raw_db_url = raw_db_url.replace("mysql://", "mysql+pymysql://", 1)
+
+app = Flask(__name__)
+app.config.update(
+    SECRET_KEY=os.getenv("SECRET_KEY", "dev-troque-em-producao"),
+    SQLALCHEMY_DATABASE_URI=raw_db_url,
+    SQLALCHEMY_ENGINE_OPTIONS={"pool_pre_ping": True, "pool_recycle": 280},
+    SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=os.getenv("COOKIE_SECURE") == "1",
+    MAX_CONTENT_LENGTH=5 * 1024 * 1024,
+    REMEMBER_COOKIE_DURATION=timedelta(days=30), REMEMBER_COOKIE_SAMESITE="Lax",
+    REMEMBER_COOKIE_SECURE=os.getenv("COOKIE_SECURE") == "1")
+if os.getenv("BEHIND_PROXY") == "1":
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+db = SQLAlchemy(app)
+login = LoginManager(app)
+login.login_view = "entrar"
+login.login_message = None
+
     
-with app.app_context():
-    db.create_all()
-    # se tiver ensure_schema(), chame aqui também:
-    # ensure_schema()
 
 class User(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -2226,7 +2223,14 @@ init_superadmin(app, db, User=User, Venda=Venda, Produto=Produto, Caixa=Caixa, C
 with app.app_context():
     try:
         ensure_schema()
-    except Exception as e:  # banco indisponível na importação
+        if User.query.count() == 0:
+            db.session.add(User(
+                nome=os.getenv("ADMIN_NOME", "Administrador"),
+                email=os.getenv("ADMIN_EMAIL", "admin@loja.com").lower(),
+                perfil="admin",
+                senha_hash=generate_password_hash(os.getenv("ADMIN_SENHA", "admin123"))))
+            db.session.commit()
+    except Exception as e:
         print("Aviso: não foi possível verificar o banco:", e)
 
 # ------------------------------------------------------------------ CLI
