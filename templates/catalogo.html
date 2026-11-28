@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catálogo – {{ loja }}</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 "Segoe UI",system-ui,sans-serif;background:#f1f4f9;color:#1f2937;padding-bottom:84px}
+header{background:linear-gradient(135deg,#0d6ee0,#083d80);color:#fff;padding:1.4rem 1rem 1rem;text-align:center}
+header h1{margin:0;font-size:1.6rem}header p{margin:.2rem 0 .9rem;opacity:.85}
+header form{display:flex;gap:.5rem;max-width:520px;margin:0 auto}
+input,textarea,button{font:inherit}input,textarea{width:100%;padding:.6rem .7rem;border:1px solid #cfd6e3;border-radius:8px}
+header input{border:0}header button{border:0;border-radius:8px;padding:0 1rem;background:#fff;color:#0b63ce;font-weight:600;cursor:pointer}
+.cats{display:flex;gap:.5rem;overflow-x:auto;padding:.8rem 1rem;max-width:1100px;margin:0 auto}
+.cats a{white-space:nowrap;padding:.35rem .9rem;border-radius:99px;background:#fff;color:#374151;text-decoration:none;border:1px solid #e3e8f0;font-size:.88rem}
+.cats a.on{background:#0b63ce;color:#fff;border-color:#0b63ce}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:1rem;max-width:1100px;margin:0 auto;padding:0 1rem}
+.card{background:#fff;border-radius:12px;padding:1rem;display:flex;flex-direction:column;gap:.35rem;box-shadow:0 2px 8px rgba(58,59,69,.08)}
+.card h3{margin:0;font-size:1rem}.card small{color:#6b7280}.card .d{margin:0;color:#4b5563;font-size:.85rem}
+.pr{font-size:1.25rem;font-weight:700;color:#0b63ce;margin-top:auto}
+.add{border:0;border-radius:8px;padding:.6rem;background:#0b63ce;color:#fff;font-weight:600;cursor:pointer}.add:active{transform:scale(.98)}
+.off{opacity:.55}.ind{color:#b91c1c;font-weight:600;font-size:.85rem}
+#barra{position:fixed;left:0;right:0;bottom:0;padding:.8rem 1rem;background:#fff;box-shadow:0 -4px 16px rgba(0,0,0,.12)}
+#abrir{width:100%;max-width:520px;display:block;margin:0 auto;border:0;border-radius:10px;padding:.9rem;background:#16a34a;color:#fff;font-weight:700;font-size:1rem;cursor:pointer}
+dialog{border:0;border-radius:14px;width:min(520px,94vw);padding:0;max-height:92vh}dialog::backdrop{background:rgba(15,23,42,.6)}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:.9rem 1.1rem;background:#0b63ce;color:#fff}.dh h2{margin:0;font-size:1.05rem}
+.dh button{background:none;border:0;color:#fff;font-size:1.6rem;cursor:pointer;line-height:1}
+.db{padding:1rem 1.1rem;display:grid;gap:.7rem}
+.li{display:grid;grid-template-columns:1fr auto auto;gap:.6rem;align-items:center;padding:.4rem 0;border-bottom:1px dashed #e3e8f0}
+.li button{width:28px;height:28px;border-radius:50%;border:1px solid #cfd6e3;background:#fff;cursor:pointer}
+.tt{text-align:right;font-size:1.2rem}.env{border:0;border-radius:10px;padding:.85rem;background:#16a34a;color:#fff;font-weight:700;cursor:pointer}.env:disabled{opacity:.6}
+.msg{padding:.7rem;border-radius:8px}.msg.e{background:#fef2f2;color:#7f1d1d}.msg.o{background:#ecfdf3;color:#14532d}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+</style></head>
+<body>
+<header><h1>{{ loja }}</h1><p>Catálogo de produtos — monte seu pedido e envie pelo WhatsApp</p>
+  <form method="get"><input name="q" placeholder="Buscar produto…" value="{{ q }}"><input type="hidden" name="cat" value="{{ cat }}"><button>Buscar</button></form></header>
+<nav class="cats"><a href="{{ url_for('catalogo', q=q) }}" class="{{ 'on' if not cat }}">Todos</a>
+  {% for c in cats %}<a href="{{ url_for('catalogo', cat=c, q=q) }}" class="{{ 'on' if c == cat }}">{{ c }}</a>{% endfor %}</nav>
+<main>
+{% for p in itens %}{% set disp = p.estoque > 0 %}
+  <article class="card {{ '' if disp else 'off' }}" data-id="{{ p.id }}" data-nome="{{ p.nome }}" data-preco="{{ p.preco_venda }}" data-max="{{ [p.estoque, 99]|min }}">
+    <h3>{{ p.nome }}</h3>{% if p.categoria %}<small>{{ p.categoria }}</small>{% endif %}
+    {% if p.descricao %}<p class="d">{{ p.descricao }}</p>{% endif %}
+    <div class="pr">{{ p.preco_venda|brl }}</div>
+    {% if disp %}<button class="add" type="button">Adicionar ao pedido</button>{% else %}<span class="ind">Indisponível no momento</span>{% endif %}
+  </article>
+{% else %}<p>Nenhum produto encontrado.</p>{% endfor %}
+</main>
+<div id="barra" hidden><button id="abrir" type="button">Ver pedido · <span id="qtd">0</span> item(ns) · <b id="tot">R$ 0,00</b></button></div>
+<dialog id="dlg">
+  <div class="dh"><h2>Seu pedido</h2><button type="button" id="fechar" aria-label="Fechar">×</button></div>
+  <div class="db">
+    <div id="lista"></div><div class="tt">Total: <b id="tot2">R$ 0,00</b></div>
+    <input id="nome" placeholder="Seu nome" autocomplete="name" maxlength="150">
+    <input id="tel" placeholder="Seu WhatsApp com DDD" inputmode="tel" autocomplete="tel" maxlength="20">
+    <textarea id="obs" rows="2" placeholder="Observações (opcional)" maxlength="300"></textarea>
+    <input id="site" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <div id="msg" class="msg" hidden></div>
+    <button id="enviar" class="env" type="button">Enviar pedido pelo WhatsApp</button>
+    <small>O valor e a disponibilidade são confirmados pela loja. O pagamento é combinado direto com o vendedor.</small>
+  </div>
+</dialog>
+<script>
+const CSRF = "{{ csrf_token }}";
+const brl = v => v.toLocaleString("pt-BR", {style: "currency", currency: "BRL"});
+const $ = id => document.getElementById(id);
+let cart = {};
+try { cart = JSON.parse(localStorage.getItem("cat_cart") || "{}"); } catch (e) { cart = {}; }
+document.querySelectorAll("article[data-id]").forEach(a => { const c = cart[a.dataset.id]; if (c) { c.preco = +a.dataset.preco; c.max = +a.dataset.max; } });
+function salvar() { try { localStorage.setItem("cat_cart", JSON.stringify(cart)); } catch (e) {} }
+function render() {
+  const its = Object.values(cart).filter(c => c.qtd > 0);
+  const qtd = its.reduce((s, c) => s + c.qtd, 0), tot = its.reduce((s, c) => s + c.qtd * c.preco, 0);
+  $("barra").hidden = !qtd; $("qtd").textContent = qtd; $("tot").textContent = brl(tot); $("tot2").textContent = brl(tot);
+  const box = $("lista"); box.textContent = "";
+  its.forEach(c => {
+    const row = document.createElement("div"); row.className = "li";
+    const n = document.createElement("span"); n.textContent = c.nome;
+    const q = document.createElement("span");
+    const m = document.createElement("button"); m.type = "button"; m.textContent = "−"; m.onclick = () => mudar(c.id, -1);
+    const p = document.createElement("button"); p.type = "button"; p.textContent = "+"; p.onclick = () => mudar(c.id, 1);
+    q.append(m, " " + c.qtd + " ", p);
+    const v = document.createElement("b"); v.textContent = brl(c.qtd * c.preco);
+    row.append(n, q, v); box.append(row);
+  });
+  salvar();
+}
+function mudar(id, d) { const c = cart[id]; if (!c) return; c.qtd = Math.min(Math.max(c.qtd + d, 0), c.max); if (c.qtd === 0) delete cart[id]; render(); }
+document.querySelectorAll("article .add").forEach(b => b.onclick = () => {
+  const a = b.closest("article"), id = a.dataset.id;
+  cart[id] = cart[id] || {id: +id, nome: a.dataset.nome, preco: +a.dataset.preco, max: +a.dataset.max, qtd: 0};
+  if (cart[id].qtd < cart[id].max) cart[id].qtd++;
+  b.textContent = "Adicionado ✓"; setTimeout(() => b.textContent = "Adicionar ao pedido", 900); render();
+});
+$("abrir").onclick = () => { $("msg").hidden = true; $("dlg").showModal(); };
+$("fechar").onclick = () => $("dlg").close();
+try { $("nome").value = localStorage.getItem("cat_nome") || ""; $("tel").value = localStorage.getItem("cat_tel") || ""; } catch (e) {}
+function aviso(t, tipo) { const m = $("msg"); m.textContent = t; m.className = "msg " + tipo; m.hidden = false; }
+$("enviar").onclick = async () => {
+  const its = Object.values(cart).filter(c => c.qtd > 0);
+  if (!its.length) return aviso("Seu pedido está vazio.", "e");
+  if (!$("nome").value.trim() || $("tel").value.replace(/\D/g, "").length < 10) return aviso("Informe seu nome e seu WhatsApp com DDD.", "e");
+  $("enviar").disabled = true;
+  try {
+    const r = await fetch("/catalogo/pedido", {method: "POST", headers: {"Content-Type": "application/json", "X-CSRF": CSRF},
+      body: JSON.stringify({nome: $("nome").value, telefone: $("tel").value, obs: $("obs").value, site: $("site").value,
+        itens: its.map(c => ({id: c.id, qtd: c.qtd}))})});
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.erro || "Não foi possível enviar o pedido.");
+    try { localStorage.setItem("cat_nome", $("nome").value); localStorage.setItem("cat_tel", $("tel").value); } catch (e) {}
+    cart = {}; render();
+    aviso("Pedido #" + d.id + " registrado! " + (d.wa ? "Abrindo o WhatsApp para você enviar…" : "A loja entrará em contato."), "o");
+    if (d.wa) setTimeout(() => { window.location.href = d.wa; }, 700);
+  } catch (err) { aviso(err.message, "e"); }
+  $("enviar").disabled = false;
+};
+render();
+</script>
+</body></html>

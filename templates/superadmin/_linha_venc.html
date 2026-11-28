@@ -1,0 +1,20 @@
+{% from "superadmin/_m.html" import csrf with context %}
+{# Linha de parcela com recebimento rápido. Espera p e formas. #}
+<tr class="{{ 'late' if p.dias_atraso }}">
+  <td><a href="{{ url_for('superadmin.emp_detalhe', eid=p.emprestimo_id) }}#p{{ p.id }}"><strong>{{ p.emprestimo.devedor.nome }}</strong></a></td>
+  <td>{{ p.numero }}/{{ p.emprestimo.n_parcelas }}</td><td>{{ p.vencimento|dia }}</td>
+  <td class="num">{{ p.dias_atraso or '-' }}</td><td class="num">{{ p.atualizado|brl }}</td>
+  <td>
+    {% set msg = 'Olá ' ~ p.emprestimo.devedor.nome ~ ', tudo bem? Passando para lembrar da parcela ' ~ p.numero ~ '/' ~ p.emprestimo.n_parcelas ~ ' no valor de ' ~ (p.atualizado|brl) ~ ', com vencimento em ' ~ (p.vencimento|dia) ~ '. Podemos combinar o pagamento?' %}
+    {% set w = sa_wa(p.emprestimo.devedor.telefone, msg) %}
+    <div class="acoes">
+      {% if w %}<a class="btn wa pq" href="{{ w }}" target="_blank" rel="noopener">Cobrar</a>{% endif %}
+      <form method="post" action="{{ url_for('superadmin.emp_pagar', eid=p.emprestimo_id) }}" class="pagar">
+        {{ csrf() }}<input type="hidden" name="parcela_id" value="{{ p.id }}"><input type="hidden" name="voltar" value="{{ request.full_path.rstrip('?') }}">
+        <input name="valor" inputmode="decimal" value="{{ ('%.2f'|format(p.atualizado)).replace('.', ',') }}" aria-label="Valor recebido">
+        <select name="forma" aria-label="Forma">{% for fm in formas %}<option>{{ fm }}</option>{% endfor %}</select>
+        <button class="btn verde pq">Receber</button>
+      </form>
+    </div>
+  </td>
+</tr>

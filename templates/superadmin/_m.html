@@ -1,0 +1,11 @@
+{# Macros compartilhadas. Importar com: {% from "superadmin/_m.html" import stat, csrf, st_badge with context %} #}
+{% macro csrf() %}<input type="hidden" name="_csrf" value="{{ csrf_token }}">{% endmacro %}
+
+{% macro stat(rotulo, valor, cor='', nota='') %}
+<div class="stat {{ cor }}"><small>{{ rotulo }}</small><strong>{{ valor }}</strong>{% if nota %}<em>{{ nota }}</em>{% endif %}</div>
+{% endmacro %}
+
+{% macro st_badge(s) %}
+{%- set m = {'ativo':'ok','paga':'ok','quitado':'ok','teste':'info','aberta':'info','suspenso':'aviso','atrasada':'erro','cancelado':'','cancelada':''} -%}
+<span class="badge {{ m.get(s, '') }}">{{ s|capitalize }}</span>
+{% endmacro %}

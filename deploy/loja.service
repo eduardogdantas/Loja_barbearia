@@ -1,0 +1,13 @@
+[Unit]
+Description=BarberStore (Gunicorn)
+After=network.target mysql.service
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/loja-barbearia
+ExecStart=/var/www/loja-barbearia/venv/bin/gunicorn -w 3 -b 127.0.0.1:8000 wsgi:app
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

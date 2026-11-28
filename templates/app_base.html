@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b63ce">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="{{ loja }}">
+<link rel="manifest" href="/app/manifest.webmanifest"><link rel="apple-touch-icon" href="/static/icons/icon-192.png"><link rel="icon" href="/static/icons/icon-192.png">
+<title>{% block title %}{{ loja }}{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body class="{{ '' if cli else 'sem-tabs' }}">
+<header class="ab"><span>✂ {{ loja }}</span>{% if cli %}<span>{{ cli.nome.split()[0] }}</span>{% endif %}</header>
+<main class="ac">
+  {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="al {{ cat }}">{{ msg }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+{% if cli %}
+<nav class="tabs">
+  <a href="{{ url_for('app_home') }}" class="{{ 'on' if request.endpoint == 'app_home' }}"><span>🛍</span>Catálogo</a>
+  <a href="{{ url_for('app_home') }}#carrinho"><span>🛒</span>Pedido<em data-badge hidden>0</em></a>
+  <a href="{{ url_for('app_pedidos') }}" class="{{ 'on' if request.endpoint in ('app_pedidos', 'app_pedido') }}"><span>📦</span>Meus pedidos</a>
+  <a href="{{ url_for('app_conta') }}" class="{{ 'on' if request.endpoint == 'app_conta' }}"><span>👤</span>Conta</a>
+</nav>
+<script>
+try { const c = JSON.parse(localStorage.getItem("app_cart") || "{}"); const q = Object.values(c).reduce((s, n) => s + n, 0);
+  document.querySelectorAll("[data-badge]").forEach(b => { b.textContent = q; b.hidden = !q; }); } catch (e) {}
+</script>
+{% endif %}
+{% block scripts %}{% endblock %}
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("/app/sw.js", {scope: "/app/"}).catch(() => {});</script>
+</body></html>

@@ -1,0 +1,20 @@
+{% extends "superadmin/base.html" %}
+{% block title %}Logs e auditoria{% endblock %}
+{% block content %}
+<h1>Logs e auditoria</h1>
+<form class="filtros" method="get">
+  <div><label>Filtrar por ação</label><input name="acao" value="{{ acao }}" placeholder="ex.: emprestimo, cliente, monitor"></div>
+  <button class="btn sec">Filtrar</button>
+</form>
+<section class="box flat">
+{% if lista %}
+<div class="tbl-w"><table class="tbl">
+  <tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Detalhe</th><th>IP</th></tr>
+  {% for l in lista %}
+  <tr><td class="nw">{{ l.criado_em|dt }}</td><td>{{ l.email or 'sistema' }}</td><td><span class="badge info">{{ l.acao }}</span></td><td>{{ l.detalhe }}</td><td class="mut pq">{{ l.ip or '' }}</td></tr>
+  {% endfor %}
+</table></div>
+{% else %}<div class="vazio">Nenhum registro.</div>{% endif %}
+</section>
+<p class="mut pq">Mostrando os 300 registros mais recentes. Ações do painel, acessos ao módulo de empréstimos e mudanças de estado dos clientes ficam registradas aqui.</p>
+{% endblock %}

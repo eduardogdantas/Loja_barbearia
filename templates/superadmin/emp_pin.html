@@ -1,0 +1,15 @@
+{% extends "superadmin/base.html" %}
+{% from "superadmin/_m.html" import csrf with context %}
+{% block title %}Empréstimos{% endblock %}
+{% block content %}
+<div class="box" style="max-width:440px;margin:40px auto">
+  <h1 style="font-size:22px">Módulo de empréstimos</h1>
+  <p class="mut">Área protegida. Confirme a senha da sua conta para continuar. O acesso fica liberado por 30 minutos.</p>
+  <form method="post">
+    {{ csrf() }}<input type="hidden" name="next" value="{{ prox }}">
+    <label>Sua senha</label>
+    <input type="password" name="senha" required autofocus autocomplete="current-password" style="margin-bottom:14px">
+    <button class="btn">Desbloquear</button>
+  </form>
+</div>
+{% endblock %}

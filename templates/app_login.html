@@ -1,0 +1,14 @@
+{% extends "app_base.html" %}
+{% block title %}Entrar – {{ loja }}{% endblock %}
+{% block content %}
+<div class="login">
+  <div class="mk">✂</div><h1>{{ loja }}</h1><p>Faça seus pedidos de produtos direto pelo celular.</p>
+  <form method="post" class="card">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <label>WhatsApp ou e-mail<input name="ident" autocomplete="username" inputmode="email" required autofocus></label>
+    <label>Senha<input type="password" name="senha" autocomplete="current-password" required></label>
+    <button class="btn">Entrar</button>
+  </form>
+  <p>Ainda não tem acesso? <a href="{{ url_for('app_cadastro') }}">Criar cadastro</a></p>
+</div>
+{% endblock %}

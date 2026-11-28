@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Importar produtos{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Importar produtos por planilha</h1><a class="btn sec" href="{{ url_for('produtos') }}">Voltar</a></div>
+{% if r %}
+<div class="card">
+  <h2>Resultado da importação</h2>
+  <p><span class="badge paga">{{ r.criados }} criado(s)</span> <span class="badge pendente">{{ r.atualizados }} atualizado(s)</span>
+     <span class="badge">{{ r.erros|length }} com erro</span></p>
+  {% if r.erros %}<div class="tabela"><table><tr><th>Linha</th><th>Problema</th></tr>
+    {% for n, msg in r.erros %}<tr><td>{{ n }}</td><td>{{ msg }}</td></tr>{% endfor %}</table></div>
+  <p class="dica">As linhas com erro não foram importadas; corrija na planilha e envie novamente (as demais não serão duplicadas).</p>{% endif %}
+</div>
+{% endif %}
+<form method="post" enctype="multipart/form-data" class="card narrow form-grid">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <label class="full">Arquivo (.csv ou .xlsx, até 5 MB)<input type="file" name="arquivo" accept=".csv,.xlsx,.txt" required></label>
+  <div class="full"><button class="btn">Importar</button> <a class="btn sec" href="{{ url_for('produtos_modelo') }}">Baixar planilha modelo</a></div>
+</form>
+<div class="card">
+  <h2>Como preparar a planilha</h2>
+  <p>A primeira linha deve ter os nomes das colunas. Só <strong>nome</strong> é obrigatório; as demais são opcionais:</p>
+  <div class="tabela"><table>
+    <tr><th>Coluna</th><th>O que é</th></tr>
+    <tr><td>nome</td><td>Nome do produto</td></tr>
+    <tr><td>categoria, descricao</td><td>Texto livre</td></tr>
+    <tr><td>preco_venda, custo</td><td>Valores em reais (ex.: 39,90)</td></tr>
+    <tr><td>estoque</td><td>Quantidade atual. Em produtos já cadastrados, o estoque é ajustado para este número</td></tr>
+    <tr><td>ponto_reposicao</td><td>Estoque mínimo para o alerta</td></tr>
+    <tr><td>codigo_barras</td><td>8, 12 ou 13 dígitos. Vazio = o sistema gera um código interno</td></tr>
+    <tr><td>fornecedor</td><td>Nome do fornecedor (é criado se ainda não existir)</td></tr>
+  </table></div>
+  <p class="dica">Produtos já cadastrados são encontrados pelo código de barras ou pelo nome e atualizados, sem duplicar. Colunas vazias não alteram o produto. No Excel, formate a coluna do código de barras como <em>Texto</em> para não virar notação científica.</p>
+</div>
+{% endblock %}

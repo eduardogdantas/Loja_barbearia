@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Entrar{% endblock %}
+{% block content %}
+<form method="post" class="login">
+  <div class="mark big">✂</div>
+  <h1>Barber<b>Store</b></h1>
+  <p>Estoque e PDV da sua barbearia</p>
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <label>E-mail<input type="email" name="email" required autofocus></label>
+  <label>Senha<input type="password" name="senha" required></label>
+  <label class="chk"><input type="checkbox" name="lembrar" value="1"> Manter conectado neste computador (30 dias)</label>
+  <button class="btn big">Entrar</button>
+</form>
+{% endblock %}

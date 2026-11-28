@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block content %}
+<h1>Relatórios</h1>
+<div class="abas">
+  {% for t, n in [('estoque','Estoque atual'),('baixo','Estoque baixo'),('movimentacao','Movimentação'),('vendas','Vendas'),('comissoes','Comissões'),('lucro','Lucro por produto'),('lucro_vendedor','Lucro por vendedor'),('abc','Curva ABC'),('giro','Giro de estoque')] %}
+  <a class="btn sec {{ 'ativo' if t == tipo }}" href="{{ url_for('relatorio', tipo=t) }}">{{ n }}</a>{% endfor %}
+</div>
+<h2>{{ titulo }}</h2>
+<form class="busca" method="get">
+  {% if filtro_data %}<label>De<input type="date" name="de" value="{{ de }}"></label>
+  <label>Até<input type="date" name="ate" value="{{ ate }}"></label>
+  <button class="btn sec">Filtrar</button>{% endif %}
+  <a class="btn" href="{{ url_for('relatorio', tipo=tipo, csv=1, de=de, ate=ate) }}">Exportar CSV</a>
+  <button type="button" class="btn sec" onclick="window.print()">Imprimir</button>
+</form>
+<p class="resumo">{{ resumo }}</p>
+<div class="tabela"><table>
+  <tr>{% for c in cab %}<th>{{ c }}</th>{% endfor %}</tr>
+  {% for l in linhas %}<tr>{% for c in l %}<td>{{ c }}</td>{% endfor %}</tr>
+  {% else %}<tr><td colspan="{{ cab|length }}">Sem dados.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

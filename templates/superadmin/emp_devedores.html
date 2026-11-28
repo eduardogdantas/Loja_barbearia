@@ -1,0 +1,39 @@
+{% extends "superadmin/base.html" %}
+{% from "superadmin/_m.html" import csrf with context %}
+{% block title %}Devedores{% endblock %}
+{% block content %}
+<h1>Devedores</h1>
+<details class="novo"><summary>+ Novo devedor</summary><div>
+  <form method="post" action="{{ url_for('superadmin.emp_devedor_salvar') }}">
+    {{ csrf() }}
+    <div class="fg">
+      <div class="full"><label>Nome *</label><input name="nome" required></div>
+      <div><label>CPF</label><input name="cpf"></div>
+      <div><label>Telefone (WhatsApp)</label><input name="telefone"></div>
+      <div class="full"><label>Endereço</label><input name="endereco"></div>
+      <div class="full"><label>Observações</label><textarea name="obs"></textarea></div>
+    </div>
+    <button class="btn">Salvar devedor</button>
+  </form>
+</div></details>
+<form class="filtros" method="get"><div><label>Buscar</label><input name="q" value="{{ busca }}" placeholder="Nome"></div><button class="btn sec">Buscar</button></form>
+<section class="box flat">
+{% if lista %}
+<div class="tbl-w"><table class="tbl">
+  <tr><th>Nome</th><th>Telefone</th><th class="num">Empréstimos ativos</th><th class="num">Saldo devedor</th><th>Score</th></tr>
+  {% for d in lista %}
+  {% set ativos = d.emprestimos|selectattr('status', 'equalto', 'ativo')|list %}
+  {% set sc = sa_score(d) %}
+  <tr>
+    <td><a href="{{ url_for('superadmin.emp_devedor', did=d.id) }}"><strong>{{ d.nome }}</strong></a></td>
+    <td>{{ d.telefone or '-' }}</td>
+    <td class="num">{{ ativos|length }}</td>
+    <td class="num">{{ (ativos|sum(attribute='restante')) | brl }}</td>
+    <td>{% set tx = sa_score_txt(sc) %}<span class="badge {{ 'ok' if tx == 'Bom' else 'aviso' if tx == 'Regular' else 'erro' if tx == 'Ruim' else '' }}">{{ tx }}{% if sc is not none %} ({{ sc }}){% endif %}</span></td>
+  </tr>
+  {% endfor %}
+</table></div>
+{% else %}<div class="vazio">Nenhum devedor cadastrado.</div>{% endif %}
+</section>
+<p class="mut pq">Score interno: pontua pagamentos em dia (100%), pagos com atraso (60%) e parcelas vencidas em aberto (0%). Quem ainda não tem histórico aparece como "Novo".</p>
+{% endblock %}

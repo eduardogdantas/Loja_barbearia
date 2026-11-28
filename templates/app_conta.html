@@ -1,0 +1,32 @@
+{% extends "app_base.html" %}
+{% block title %}Minha conta{% endblock %}
+{% block content %}
+<h1>Minha conta</h1>
+<form method="post" class="card">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="acao" value="dados">
+  <label>Nome<input name="nome" required maxlength="150" value="{{ cli.nome }}"></label>
+  <label>WhatsApp<input value="{{ cli.telefone }}" disabled></label>
+  <label>E-mail<input type="email" name="email" maxlength="150" value="{{ cli.email or '' }}"></label>
+  <label>Endereço de entrega<input name="endereco" maxlength="250" value="{{ cli.endereco or '' }}"></label>
+  <button class="btn">Salvar dados</button>
+</form>
+<form method="post" class="card">
+  <h2 style="margin-top:0">Alterar senha</h2>
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="acao" value="senha">
+  <label>Senha atual<input type="password" name="atual" required autocomplete="current-password"></label>
+  <label>Nova senha<input type="password" name="nova" minlength="6" required autocomplete="new-password"></label>
+  <label>Confirmar nova senha<input type="password" name="confirma" minlength="6" required autocomplete="new-password"></label>
+  <button class="btn sec">Alterar senha</button>
+</form>
+<div class="card"><h2 style="margin-top:0">Instalar como aplicativo</h2>
+  <button class="btn sec" id="instalar" hidden>Instalar na tela inicial</button>
+  <p class="dica" id="dica-ios">No iPhone: toque em <strong>Compartilhar</strong> e depois em <strong>Adicionar à Tela de Início</strong>. No Android: menu do navegador → <strong>Instalar aplicativo</strong>.</p></div>
+<form method="post" action="{{ url_for('app_sair') }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn sec">Sair</button></form>
+{% endblock %}
+{% block scripts %}
+<script>
+let ev = null; const b = document.getElementById("instalar");
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); ev = e; b.hidden = false; });
+b.onclick = async () => { if (!ev) return; ev.prompt(); await ev.userChoice; ev = null; b.hidden = true; };
+</script>
+{% endblock %}

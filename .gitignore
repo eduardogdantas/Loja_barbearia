@@ -1,0 +1,29 @@
+# Ambiente virtual Python
+venv/
+.venv/
+env/
+
+# Variáveis de ambiente e segredos
+.env
+.env.*
+!.env.example
+
+# Cache e arquivos compilados do Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Bancos de dados locais e instâncias
+instance/
+*.db
+*.sqlite
+*.sqlite3
+
+# Arquivos de sistema e editor (VS Code / Windows)
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+*.log

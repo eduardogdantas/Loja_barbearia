@@ -1,0 +1,38 @@
+{% extends "superadmin/base.html" %}
+{% from "superadmin/_m.html" import stat, csrf with context %}
+{% block title %}Empréstimos{% endblock %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:18px">
+  <h1 style="margin:0">Empréstimos</h1>
+  <div class="acoes">
+    <a class="btn" href="{{ url_for('superadmin.emp_novo') }}">+ Novo empréstimo</a>
+    <form method="post" action="{{ url_for('superadmin.emp_sair') }}">{{ csrf() }}<button class="btn sec">Bloquear módulo</button></form>
+  </div>
+</div>
+<div class="cards">
+  {{ stat('Total a receber', m.a_receber|brl, 'azul', m.n_ativos ~ ' empréstimos ativos') }}
+  {{ stat('Capital na rua', m.capital|brl, 'indigo', 'principal ainda não devolvido') }}
+  {{ stat('Em atraso', m.em_atraso|brl, 'vermelho', m.n_devedores_atraso ~ ' devedor(es)') }}
+  {{ stat('Inadimplência', ('%.1f'|format(m.inad)) ~ '%', 'amarelo', 'atraso sobre o total a receber') }}
+  {{ stat('Vence hoje', m.vence_hoje|brl, 'ciano', 'próximos 7 dias: ' ~ (m.prox7|brl)) }}
+  {{ stat('Juros recebidos no mês', m.juros_mes|brl, 'verde', 'recebido total: ' ~ (m.recebido_mes|brl)) }}
+  {{ stat('Total já emprestado', m.emprestado|brl, 'roxo') }}
+  {{ stat('Multa e mora acumuladas', m.encargos|brl, '', 'sobre parcelas em atraso (ainda não recebido)') }}
+</div>
+
+<section class="box flat">
+  <div class="hd"><h2>Parcelas atrasadas mais antigas</h2><a href="{{ url_for('superadmin.emp_vencimentos') }}">Ver todos os vencimentos</a></div>
+  {% if atrasadas %}
+  <div class="tbl-w"><table class="tbl">
+    <tr><th>Devedor</th><th>Parcela</th><th>Vencimento</th><th class="num">Dias</th><th class="num">Saldo</th></tr>
+    {% for p in atrasadas %}
+    <tr class="late">
+      <td><a href="{{ url_for('superadmin.emp_detalhe', eid=p.emprestimo_id) }}">{{ p.emprestimo.devedor.nome }}</a></td>
+      <td>{{ p.numero }}/{{ p.emprestimo.n_parcelas }}</td><td>{{ p.vencimento|dia }}</td>
+      <td class="num">{{ p.dias_atraso }}</td><td class="num">{{ p.atualizado|brl }}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<div class="vazio">Nenhuma parcela em atraso.</div>{% endif %}
+</section>
+{% endblock %}

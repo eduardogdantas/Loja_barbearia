@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Devolução{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Devolução · Venda #{{ v.id }}</h1><a class="btn sec" href="{{ url_for('vendas') }}">Voltar</a></div>
+<p class="dica">Venda de {{ v.criado_em|dt }}{{ ' · cliente ' ~ v.cliente.nome if v.cliente }} · total {{ v.total|brl }}{{ ' (com desconto de ' ~ (v.desconto|brl) ~ ')' if v.desconto and v.desconto > 0 }}</p>
+<form method="post" class="card">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <div class="tabela"><table>
+    <tr><th>Produto</th><th>Vendido</th><th>Já devolvido</th><th>Devolver agora</th></tr>
+    {% for i, ja in itens %}<tr><td>{{ i.descricao }}</td><td>{{ i.qtd }}</td><td>{{ ja }}</td>
+      <td><input type="number" name="qtd_{{ i.id }}" min="0" max="{{ i.qtd - ja }}" value="0" {{ 'disabled' if i.qtd - ja <= 0 }} style="max-width:110px"></td></tr>
+    {% else %}<tr><td colspan="4">Esta venda não tem produtos.</td></tr>{% endfor %}
+  </table></div>
+  <div class="form-grid">
+    <label>Tipo de devolução<select name="forma">
+      <option value="dinheiro">Reembolso em dinheiro</option><option value="pix">Reembolso por Pix</option>
+      <option value="debito">Estorno no débito</option><option value="credito">Estorno no crédito</option>
+      <option value="troca">Troca (sem reembolso)</option></select></label>
+    <label>Motivo<input name="motivo" maxlength="200" placeholder="Defeito, desistência, tamanho errado…"></label>
+    <label class="full chk"><input type="checkbox" name="estoque" value="1" checked> Devolver os itens ao estoque (desmarque se o produto estiver com defeito)</label>
+    <div class="full"><button class="btn">Registrar devolução</button></div>
+  </div>
+  <p class="dica">O valor devolvido considera o desconto proporcional da venda. Reembolsos saem do caixa aberto; na troca, o valor vira crédito: faça a nova venda no PDV usando esse valor como desconto.</p>
+</form>
+{% endblock %}

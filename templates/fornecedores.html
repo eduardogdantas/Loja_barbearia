@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Fornecedores{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Fornecedores</h1><button class="btn" data-open="m-forn">＋ Novo fornecedor</button></div>
+<dialog class="modal" id="m-forn" {% if edit %}data-autoopen{% endif %}>
+  <div class="m-head"><h2>{{ 'Editar fornecedor' if edit else 'Novo fornecedor' }}</h2><button type="button" class="x" data-close aria-label="Fechar">×</button></div>
+  <form method="post" action="{{ url_for('fornecedor_salvar') }}" class="form-grid">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <input type="hidden" name="id" value="{{ edit.id if edit }}">
+    <label>Nome<input name="nome" required value="{{ edit.nome if edit }}"></label>
+    <label>CNPJ<input name="cnpj" value="{{ edit.cnpj or '' if edit }}"></label>
+    <label>Telefone<input name="telefone" value="{{ edit.telefone or '' if edit }}"></label>
+    <label>E-mail<input type="email" name="email" value="{{ edit.email or '' if edit }}"></label>
+    <div class="full"><button class="btn">Salvar</button></div>
+  </form>
+</dialog>
+<div class="tabela"><table>
+  <tr><th>Nome</th><th>CNPJ</th><th>Telefone</th><th>E-mail</th><th></th></tr>
+  {% for f in itens %}<tr><td>{{ f.nome }}</td><td>{{ f.cnpj or '' }}</td><td>{{ f.telefone or '' }}</td><td>{{ f.email or '' }}</td>
+    <td class="acoes"><a href="{{ url_for('fornecedores', editar=f.id) }}">Editar</a>
+    <form method="post" action="{{ url_for('fornecedor_excluir', fid=f.id) }}" onsubmit="return confirm('Remover?')">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="link perigo">Remover</button></form></td></tr>
+  {% else %}<tr><td colspan="5">Nenhum fornecedor.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

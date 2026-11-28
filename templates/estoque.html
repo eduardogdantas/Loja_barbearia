@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Estoque{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Estoque</h1><button class="btn" data-open="m-mov">⇄ Registrar movimentação</button></div>
+<dialog class="modal" id="m-mov" {% if sel %}data-autoopen{% endif %}>
+  <div class="m-head"><h2>Registrar movimentação</h2><button type="button" class="x" data-close aria-label="Fechar">×</button></div>
+  <form method="post" action="{{ url_for('estoque_mover') }}" class="form-grid">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <label>Produto<select name="produto_id" required>
+      {% for p in produtos %}<option value="{{ p.id }}" {{ 'selected' if p.id == sel }}>{{ p.nome }} ({{ p.estoque }})</option>{% endfor %}</select></label>
+    <label>Tipo<select name="tipo">
+      <option value="entrada">Entrada</option><option value="saida">Saída</option>
+      <option value="ajuste">Ajuste (informar a nova contagem)</option></select></label>
+    <label>Quantidade<input type="number" min="0" name="quantidade" required></label>
+    <label>Novo custo unitário (só entrada)<input name="custo" inputmode="decimal" placeholder="opcional"></label>
+    <label class="full">Motivo / observação<input name="motivo" maxlength="200"></label>
+    <div class="full"><button class="btn">Registrar</button></div>
+  </form>
+</dialog>
+<div class="tabela"><table>
+  <tr><th>Produto</th><th>Categoria</th><th>Qtd</th><th>Reposição</th><th></th><th>Movimentar</th></tr>
+  {% for p in produtos %}<tr class="{{ 'baixo' if p.baixo }}"><td>{{ p.nome }}</td><td>{{ p.categoria or '' }}</td><td>{{ p.estoque }}</td><td>{{ p.ponto_reposicao }}</td>
+    <td>{% if p.baixo %}<span class="badge">estoque baixo</span>{% endif %}</td>
+    <td class="acoes">
+      <button class="link" data-open="m-mov" data-prod="{{ p.id }}" data-tipo="entrada">+ Entrada</button>
+      <button class="link" data-open="m-mov" data-prod="{{ p.id }}" data-tipo="saida">− Saída</button>
+      <button class="link" data-open="m-mov" data-prod="{{ p.id }}" data-tipo="ajuste">Ajuste</button></td></tr>
+  {% else %}<tr><td colspan="6">Nenhum produto cadastrado.</td></tr>{% endfor %}
+</table></div>
+<h2 class="sec2">Últimas movimentações</h2>
+<div class="tabela"><table>
+  <tr><th>Data</th><th>Produto</th><th>Tipo</th><th>Var.</th><th>Saldo</th><th>Motivo</th></tr>
+  {% for m in hist %}<tr><td>{{ m.criado_em|dt }}</td><td>{{ m.produto.nome }}</td><td>{{ m.tipo }}</td>
+    <td class="{{ 'pos' if m.quantidade > 0 else 'neg' }}">{{ '%+d'|format(m.quantidade) }}</td><td>{{ m.saldo_apos }}</td><td>{{ m.motivo or '' }}</td></tr>
+  {% else %}<tr><td colspan="6">Sem movimentações.</td></tr>{% endfor %}
+</table></div>
+<p><a href="{{ url_for('entradas') }}">Ver entradas</a> · <a href="{{ url_for('saidas') }}">Ver saídas</a> · <a href="{{ url_for('relatorio', tipo='movimentacao') }}">Histórico completo</a></p>
+{% endblock %}

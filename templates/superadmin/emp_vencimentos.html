@@ -1,0 +1,23 @@
+{% extends "superadmin/base.html" %}
+{% from "superadmin/_m.html" import csrf with context %}
+{% block title %}Vencimentos{% endblock %}
+{% block content %}
+<h1>Vencimentos</h1>
+{% macro bloco(titulo, lista, vazio) %}
+<section class="box flat">
+  <div class="hd"><h2>{{ titulo }} ({{ lista|length }})</h2></div>
+  {% if lista %}
+  <div class="tbl-w"><table class="tbl">
+    <tr><th>Devedor</th><th>Parcela</th><th>Vencimento</th><th class="num">Dias</th><th class="num">Valor hoje</th><th>Ações</th></tr>
+    {% for p in lista %}{% include "superadmin/_linha_venc.html" %}{% endfor %}
+  </table></div>
+  {% else %}<div class="vazio">{{ vazio }}</div>{% endif %}
+</section>
+{% endmacro %}
+{{ bloco('Atrasadas', atrasadas, 'Nenhuma parcela atrasada.') }}
+{{ bloco('Vencem hoje', hoje_l, 'Nenhuma parcela vence hoje.') }}
+<form class="filtros" method="get">
+  <div><label>Próximos dias</label><select name="dias" onchange="this.form.submit()">{% for d in (7, 15, 30, 60) %}<option value="{{ d }}" {{ 'selected' if dias == d }}>{{ d }} dias</option>{% endfor %}</select></div>
+</form>
+{{ bloco('A vencer', proximas, 'Nada vence nesse período.') }}
+{% endblock %}

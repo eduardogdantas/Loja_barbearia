@@ -1,0 +1,18 @@
+{% extends "app_base.html" %}
+{% block title %}Cadastro – {{ loja }}{% endblock %}
+{% block content %}
+<div class="login">
+  <h1>Criar cadastro</h1><p>A loja confere e libera o seu acesso.</p>
+  <form method="post" class="card">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input name="site" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <label>Seu nome (ou da barbearia)<input name="nome" required maxlength="150" autocomplete="name"></label>
+    <label>WhatsApp com DDD<input name="telefone" inputmode="tel" required maxlength="20" autocomplete="tel"></label>
+    <label>E-mail (opcional)<input type="email" name="email" maxlength="150" autocomplete="email"></label>
+    <label>Endereço para entrega (opcional)<input name="endereco" maxlength="250" autocomplete="street-address"></label>
+    <label>Senha (mín. 6 caracteres)<input type="password" name="senha" minlength="6" required autocomplete="new-password"></label>
+    <label>Confirmar senha<input type="password" name="confirma" minlength="6" required autocomplete="new-password"></label>
+    <button class="btn">Enviar cadastro</button>
+  </form>
+  <p><a href="{{ url_for('app_entrar') }}">Já tenho cadastro</a></p>
+</div>
+{% endblock %}

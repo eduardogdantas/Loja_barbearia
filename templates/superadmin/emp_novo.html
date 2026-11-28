@@ -1,0 +1,80 @@
+{% extends "superadmin/base.html" %}
+{% from "superadmin/_m.html" import csrf with context %}
+{% block title %}Novo empréstimo{% endblock %}
+{% block content %}
+<h1>Novo empréstimo</h1>
+<form method="post" id="f">
+  {{ csrf() }}
+  <div class="grid2">
+    <section class="box">
+      <h2>Devedor</h2>
+      <div class="fg">
+        <div class="full"><label>Devedor já cadastrado</label>
+          <select name="devedor_id" id="dev">
+            <option value="">+ Cadastrar um novo</option>
+            {% for d in devedores %}<option value="{{ d.id }}" {{ 'selected' if (f.get('devedor_id')|string == d.id|string) or (devedor_sel == d.id) }}>{{ d.nome }}</option>{% endfor %}
+          </select></div>
+      </div>
+      <div class="fg" id="novo">
+        <div class="full"><label>Nome do novo devedor</label><input name="nome_novo" value="{{ f.get('nome_novo', '') }}"></div>
+        <div><label>CPF</label><input name="cpf_novo" value="{{ f.get('cpf_novo', '') }}"></div>
+        <div><label>Telefone (WhatsApp)</label><input name="telefone_novo" value="{{ f.get('telefone_novo', '') }}"></div>
+      </div>
+      <h2 style="margin-top:8px">Condições</h2>
+      <div class="fg">
+        <div><label>Valor emprestado (R$) *</label><input name="principal" inputmode="decimal" required value="{{ f.get('principal', '') }}"></div>
+        <div><label>Juros (% ao mês) *</label><input name="taxa" inputmode="decimal" required value="{{ f.get('taxa', '') }}"></div>
+        <div><label>Nº de parcelas *</label><input type="number" name="n_parcelas" min="1" max="360" required value="{{ f.get('n_parcelas', 1) }}"></div>
+        <div class="full"><label>Tipo de cálculo</label>
+          <select name="tipo">{% for k, r in sa_tipos.items() %}<option value="{{ k }}" {{ 'selected' if f.get('tipo') == k }}>{{ r }}</option>{% endfor %}</select></div>
+        <div><label>Data do empréstimo</label><input type="date" name="data" value="{{ f.get('data') or hoje }}"></div>
+        <div><label>1º vencimento</label><input type="date" name="primeiro_venc" value="{{ f.get('primeiro_venc', '') }}"></div>
+        <div><label>Multa por atraso (%)</label><input name="multa_pct" inputmode="decimal" value="{{ f.get('multa_pct', '2') }}"></div>
+        <div><label>Mora (% ao mês, por dia)</label><input name="mora_pct_mes" inputmode="decimal" value="{{ f.get('mora_pct_mes', '1') }}"></div>
+        <div class="full"><label>Observações</label><input name="obs" maxlength="300" value="{{ f.get('obs', '') }}"></div>
+      </div>
+      <div class="acoes"><button class="btn">Registrar empréstimo</button><a class="btn sec" href="{{ url_for('superadmin.emp_lista') }}">Cancelar</a></div>
+    </section>
+
+    <section class="box">
+      <h2>Simulação das parcelas</h2>
+      <p class="mut pq" id="msg">Preencha valor, juros e parcelas para ver o cronograma.</p>
+      <div id="resumo" class="pq" style="margin-bottom:10px"></div>
+      <div class="tbl-w"><table class="tbl" id="tab" hidden>
+        <thead><tr><th>#</th><th>Vencimento</th><th class="num">Principal</th><th class="num">Juros</th><th class="num">Parcela</th></tr></thead><tbody></tbody>
+      </table></div>
+    </section>
+  </div>
+</form>
+<script>
+(function () {
+  var f = document.getElementById('f'), dev = document.getElementById('dev'), novo = document.getElementById('novo');
+  var tab = document.getElementById('tab'), body = tab.querySelector('tbody'), msg = document.getElementById('msg'), resumo = document.getElementById('resumo');
+  var timer;
+  function modo() { novo.style.display = dev.value ? 'none' : ''; }
+  function cel(tr, txt, cls) { var td = document.createElement('td'); td.textContent = txt; if (cls) td.className = cls; tr.appendChild(td); }
+  function simular() {
+    var fd = new FormData(f);
+    if (!fd.get('principal') || !fd.get('taxa') || !fd.get('n_parcelas')) { return; }
+    fetch('{{ url_for("superadmin.emp_simular") }}', { method: 'POST', body: fd, headers: { 'X-CSRF': '{{ csrf_token }}' } })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        body.textContent = '';
+        if (!j.ok) { tab.hidden = true; resumo.textContent = ''; msg.textContent = j.erro; return; }
+        msg.textContent = '';
+        resumo.textContent = 'Total a receber: ' + j.total + '  |  Juros do contrato: ' + j.juros_total;
+        j.parcelas.forEach(function (p) {
+          var tr = document.createElement('tr');
+          cel(tr, p.n); cel(tr, p.venc); cel(tr, p.principal, 'num'); cel(tr, p.juros, 'num'); cel(tr, p.valor, 'num');
+          body.appendChild(tr);
+        });
+        tab.hidden = false;
+      })
+      .catch(function () { msg.textContent = 'Não foi possível simular agora.'; });
+  }
+  f.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(simular, 350); });
+  dev.addEventListener('change', modo);
+  modo(); simular();
+})();
+</script>
+{% endblock %}

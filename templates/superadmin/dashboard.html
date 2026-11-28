@@ -1,0 +1,44 @@
+{% extends "superadmin/base.html" %}
+{% from "superadmin/_m.html" import stat, st_badge with context %}
+{% block title %}Visão geral{% endblock %}
+{% block content %}
+<h1>Visão geral</h1>
+<div class="cards">
+  {{ stat('Clientes ativos', n_ativos, '', n_teste ~ ' em teste') }}
+  {{ stat('Receita mensal (MRR)', mrr|brl, 'verde', 'soma das mensalidades ativas') }}
+  {{ stat('Recebido no mês', recebido_mes|brl, 'ciano') }}
+  {{ stat('Clientes inadimplentes', inad, 'vermelho', valor_atrasado|brl ~ ' em atraso') }}
+  {{ stat('Online agora', n_online ~ ' de ' ~ n_total, 'indigo', (offline|length) ~ ' offline') }}
+  {{ stat('Faturamento hoje (clientes)', fat_hoje|brl, 'roxo', 'soma dos clientes online') }}
+</div>
+
+<div class="grid2">
+  <section class="box flat">
+    <div class="hd"><h2>Precisam de atenção</h2><a href="{{ url_for('superadmin.monitor') }}">Monitoramento</a></div>
+    {% if atencao %}
+    <div class="tbl-w"><table class="tbl">
+      <tr><th>Cliente</th><th>Motivo</th></tr>
+      {% for c in atencao %}
+      <tr>
+        <td><a href="{{ url_for('superadmin.cliente', cid=c.id) }}">{{ c.nome }}</a></td>
+        <td>
+          {% if c.online == false %}<span class="badge erro">Offline</span> {% endif %}
+          {% if c.em_atraso %}<span class="badge aviso">Mensalidade em atraso</span> {% endif %}
+          {% if c.bloqueado %}<span class="badge erro">Bloqueado</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </table></div>
+    {% else %}<div class="vazio">Tudo certo por aqui: nenhum cliente offline ou em atraso.</div>{% endif %}
+  </section>
+
+  <section class="box flat">
+    <div class="hd"><h2>Últimas ações</h2><a href="{{ url_for('superadmin.logs') }}">Ver tudo</a></div>
+    {% if logs %}
+    <div class="tbl-w"><table class="tbl">
+      {% for l in logs %}<tr><td class="nw mut pq">{{ l.criado_em|dt }}</td><td>{{ l.detalhe or l.acao }}</td></tr>{% endfor %}
+    </table></div>
+    {% else %}<div class="vazio">Nenhuma ação registrada ainda.</div>{% endif %}
+  </section>
+</div>
+{% endblock %}

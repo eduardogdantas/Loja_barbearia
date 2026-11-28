@@ -1,0 +1,48 @@
+{% extends "superadmin/base.html" %}
+{% from "superadmin/_m.html" import stat with context %}
+{% block title %}Relatórios{% endblock %}
+{% block content %}
+<h1>Relatórios de empréstimos</h1>
+<form class="filtros" method="get">
+  <div><label>De</label><input type="date" name="de" value="{{ de }}"></div>
+  <div><label>Até</label><input type="date" name="ate" value="{{ ate }}"></div>
+  <button class="btn sec">Filtrar</button>
+  <a class="btn" href="{{ url_for('superadmin.emp_relatorios', de=de, ate=ate, csv=1) }}">Exportar para Excel (CSV)</a>
+  <button type="button" class="btn sec" onclick="window.print()">Imprimir / PDF</button>
+</form>
+<div class="cards">
+  {{ stat('Recebido no período', tot|brl, 'verde', pg|length ~ ' pagamento(s)') }}
+  {{ stat('Juros e multas recebidos', juros|brl, 'roxo', 'lucro bruto do período') }}
+  {{ stat('Principal recebido', principal|brl, 'azul', 'capital devolvido') }}
+  {{ stat('Emprestado no período', emprestado|brl, 'amarelo', 'novos empréstimos') }}
+</div>
+
+<section class="box">
+  <h2>Fluxo dos últimos 6 meses</h2>
+  <div class="tbl-w"><table class="tbl">
+    <tr><th>Mês</th><th style="width:36%">Recebido</th><th class="num">Recebido</th><th class="num">Juros</th><th class="num">Emprestado</th></tr>
+    {% for m in meses %}
+    <tr>
+      <td>{{ m.rotulo }}</td>
+      <td><div class="barra v"><i style="width:{{ (100 * m.recebido / maior)|round|int }}%"></i></div></td>
+      <td class="num">{{ m.recebido|brl }}</td><td class="num">{{ m.juros|brl }}</td><td class="num">{{ m.emprestado|brl }}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+</section>
+
+<section class="box flat">
+  <div class="hd"><h2>Recebimentos do período</h2></div>
+  {% if pg %}
+  <div class="tbl-w"><table class="tbl">
+    <tr><th>Data</th><th>Devedor</th><th>Parcela</th><th class="num">Valor</th><th class="num">Principal</th><th class="num">Juros+multa</th><th>Forma</th></tr>
+    {% for x in pg %}
+    <tr><td class="nw">{{ x.criado_em|dt }}</td>
+      <td><a href="{{ url_for('superadmin.emp_detalhe', eid=x.emprestimo_id) }}">{{ x.emprestimo.devedor.nome }}</a></td>
+      <td>{{ x.parcela.numero }}/{{ x.emprestimo.n_parcelas }}</td><td class="num">{{ x.valor|brl }}</td>
+      <td class="num">{{ x.principal|brl }}</td><td class="num">{{ x.juros|brl }}</td><td>{{ x.forma or '' }}</td></tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<div class="vazio">Nenhum recebimento nesse período.</div>{% endif %}
+</section>
+{% endblock %}

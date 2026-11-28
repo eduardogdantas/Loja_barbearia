@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Devoluções{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Devoluções e trocas</h1><a class="btn sec" href="{{ url_for('vendas') }}">Ir para Vendas</a></div>
+<form class="busca" method="get">
+  <label>De<input type="date" name="de" value="{{ de }}"></label><label>Até<input type="date" name="ate" value="{{ ate }}"></label>
+  <button class="btn sec">Filtrar</button>
+</form>
+<div class="tabela"><table>
+  <tr><th>Data</th><th>Venda</th><th>Itens devolvidos</th><th>Tipo</th><th>Valor</th><th>Motivo</th><th>Usuário</th></tr>
+  {% for d in itens %}<tr><td>{{ d.criado_em|dt }}</td><td>#{{ d.venda_id }}</td>
+    <td>{% for i in d.itens %}{{ i.qtd }}x {{ i.descricao }}{{ ' (sem estoque)' if not i.voltou_estoque }}{{ ', ' if not loop.last }}{% endfor %}</td>
+    <td>{{ 'Troca' if d.forma == 'troca' else 'Reembolso ' ~ d.forma }}</td><td>{{ d.valor|brl }}</td><td>{{ d.motivo or '' }}</td><td>{{ d.user.nome if d.user else '' }}</td></tr>
+  {% else %}<tr><td colspan="7">Nenhuma devolução no período.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

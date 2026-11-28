@@ -1,0 +1,37 @@
+{% extends "superadmin/base.html" %}
+{% from "superadmin/_m.html" import st_badge with context %}
+{% block title %}Clientes{% endblock %}
+{% block content %}
+<h1>Clientes</h1>
+<details class="novo"><summary>+ Novo cliente</summary><div>{% with c=None %}{% include "superadmin/_cliente_form.html" %}{% endwith %}</div></details>
+
+<form class="filtros" method="get">
+  <div><label>Buscar</label><input name="q" value="{{ busca }}" placeholder="Nome do cliente"></div>
+  <div><label>Status</label>
+    <select name="status"><option value="">Todos</option>{% for s in status_lista %}<option value="{{ s }}" {{ 'selected' if st == s }}>{{ s|capitalize }}</option>{% endfor %}</select>
+  </div>
+  <button class="btn sec">Filtrar</button>
+</form>
+
+<section class="box flat">
+{% if lista %}
+<div class="tbl-w"><table class="tbl">
+  <tr><th>Cliente</th><th>Plano</th><th class="num">Mensalidade</th><th>Status</th><th>Sistema</th><th>Cobrança</th><th></th></tr>
+  {% for c in lista %}
+  <tr>
+    <td><a href="{{ url_for('superadmin.cliente', cid=c.id) }}"><strong>{{ c.nome }}</strong></a><br><span class="mut pq">{{ c.responsavel or '' }}</span></td>
+    <td>{{ c.plano or '-' }}</td>
+    <td class="num">{{ c.valor_mensal|brl }}<br><span class="mut pq">dia {{ c.dia_venc }}</span></td>
+    <td>{{ st_badge(c.status) }}{% if c.bloqueado %} <span class="badge erro">Bloqueado</span>{% endif %}</td>
+    <td>{% if c.online is none %}<span class="mut">não verificado</span>{% elif c.online %}<span class="dot on"></span>Online{% else %}<span class="dot off"></span>Offline{% endif %}</td>
+    <td>{% if c.em_atraso %}<span class="badge erro">Em atraso</span>{% else %}<span class="badge ok">Em dia</span>{% endif %}</td>
+    <td class="num">
+      {% set w = sa_wa(c.telefone, 'Olá ' ~ (c.responsavel or c.nome) ~ ', tudo bem?') %}
+      {% if w %}<a class="btn wa pq" href="{{ w }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table></div>
+{% else %}<div class="vazio">Nenhum cliente encontrado. Use "Novo cliente" para cadastrar o primeiro.</div>{% endif %}
+</section>
+{% endblock %}

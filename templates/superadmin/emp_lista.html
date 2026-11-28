@@ -1,0 +1,33 @@
+{% extends "superadmin/base.html" %}
+{% block title %}Empréstimos{% endblock %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:18px">
+  <h1 style="margin:0">Empréstimos</h1><a class="btn" href="{{ url_for('superadmin.emp_novo') }}">+ Novo empréstimo</a>
+</div>
+<form class="filtros" method="get">
+  <div><label>Devedor</label><input name="q" value="{{ busca }}" placeholder="Nome"></div>
+  <div><label>Situação</label>
+    <select name="status">
+      {% for k, r in (('ativo','Ativos'),('atraso','Em atraso'),('quitado','Quitados'),('cancelado','Cancelados'),('todos','Todos')) %}<option value="{{ k }}" {{ 'selected' if st == k }}>{{ r }}</option>{% endfor %}
+    </select></div>
+  <button class="btn sec">Filtrar</button>
+</form>
+<section class="box flat">
+{% if lista %}
+<div class="tbl-w"><table class="tbl">
+  <tr><th>#</th><th>Devedor</th><th class="num">Emprestado</th><th class="num">Taxa</th><th>Parcelas</th><th class="num">Saldo</th><th>Próximo vencimento</th><th>Situação</th></tr>
+  {% for e in lista %}
+  <tr class="{{ 'late' if e.atrasado }}">
+    <td><a href="{{ url_for('superadmin.emp_detalhe', eid=e.id) }}">{{ e.id }}</a></td>
+    <td><a href="{{ url_for('superadmin.emp_detalhe', eid=e.id) }}"><strong>{{ e.devedor.nome }}</strong></a><br><span class="mut pq">{{ e.data_emprestimo|dia }}</span></td>
+    <td class="num">{{ e.principal|brl }}</td><td class="num">{{ '%.2f'|format(e.taxa) }}% a.m.</td>
+    <td>{{ e.qtd_pagas }}/{{ e.n_parcelas }}<div class="barra v"><i style="width:{{ (100 * e.qtd_pagas / e.n_parcelas)|round|int }}%"></i></div></td>
+    <td class="num">{{ e.restante|brl }}</td>
+    <td>{{ e.proxima.vencimento|dia if e.proxima else '-' }}</td>
+    <td>{% if e.status == 'quitado' %}<span class="badge ok">Quitado</span>{% elif e.status == 'cancelado' %}<span class="badge">Cancelado</span>{% elif e.atrasado %}<span class="badge erro">Em atraso</span>{% else %}<span class="badge info">Em dia</span>{% endif %}</td>
+  </tr>
+  {% endfor %}
+</table></div>
+{% else %}<div class="vazio">Nenhum empréstimo nesse filtro.</div>{% endif %}
+</section>
+{% endblock %}

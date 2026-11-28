@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recibo #{{ v.id }}</title>
+<style>
+body{font:13px/1.45 "Courier New",monospace;background:#e5e7eb;margin:0;padding:1rem;color:#000}
+.r{width:302px;max-width:100%;margin:0 auto;background:#fff;padding:16px}
+.c{text-align:center}hr{border:0;border-top:1px dashed #000;margin:8px 0}
+.l{display:flex;justify-content:space-between;gap:8px}.b{font-weight:700;font-size:15px}
+.it{margin-bottom:5px}.s{color:#444}
+.no{text-align:center;margin:14px 0;font-family:system-ui,sans-serif}
+.no button,.no a{display:inline-block;padding:.5rem 1rem;border:0;border-radius:6px;background:#0b63ce;color:#fff;font:inherit;text-decoration:none;cursor:pointer;margin:0 .2rem}
+@media print{body{background:#fff;padding:0}.no{display:none}.r{width:100%;padding:0}}
+</style></head>
+<body>
+<div class="r">
+  <div class="c"><strong>{{ loja }}</strong><br>RECIBO DE VENDA Nº {{ v.id }}<br>{{ v.criado_em|dt }}</div>
+  <hr>
+  {% for i in v.itens %}
+  <div class="it"><div>{{ i.descricao }}</div>
+    <div class="l s"><span>{{ i.qtd }} x {{ i.valor_unit|brl }}</span><span>{{ (i.valor_unit * i.qtd)|brl }}</span></div></div>
+  {% endfor %}
+  <hr>
+  <div class="l"><span>Subtotal</span><span>{{ sub|brl }}</span></div>
+  {% if v.desconto and v.desconto > 0 %}<div class="l"><span>Desconto</span><span>- {{ v.desconto|brl }}</span></div>{% endif %}
+  <div class="l b"><span>TOTAL</span><span>{{ v.total|brl }}</span></div>
+  <hr>
+  <div class="l"><span>Pagamento</span><span>{{ v.forma_pagamento|capitalize }}</span></div>
+  {% if v.valor_recebido is not none %}
+  <div class="l"><span>Recebido</span><span>{{ v.valor_recebido|brl }}</span></div>
+  <div class="l"><span>Troco</span><span>{{ troco|brl }}</span></div>{% endif %}
+  <div class="l"><span>Status</span><span>{{ v.status|capitalize }}</span></div>
+  {% if v.barbeiro %}<div class="l"><span>Vendedor</span><span>{{ v.barbeiro.nome }}</span></div>{% endif %}
+  {% if v.cliente %}<div class="l"><span>Cliente</span><span>{{ v.cliente.nome }}</span></div>{% endif %}
+  {% if v.user %}<div class="l"><span>Atendente</span><span>{{ v.user.nome.split()[0] }}</span></div>{% endif %}
+  <hr>
+  <div class="c">Obrigado pela preferência!<br><small>Documento sem valor fiscal</small></div>
+</div>
+<div class="no"><button onclick="window.print()">Imprimir</button><a href="javascript:window.close()">Fechar</a></div>
+</body></html>

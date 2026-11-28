@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Pedido #{{ p.id }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Pedido de compra #{{ p.id }}</h1>
+  <div class="abas"><a class="btn sec" href="{{ url_for('pedidos') }}">Voltar</a><button class="btn sec" onclick="window.print()">Imprimir</button>
+    {% if p.status == 'aberto' %}<a class="btn sec" target="_blank" rel="noopener" href="{{ wa }}">Enviar por WhatsApp</a>
+    {% if mail %}<a class="btn sec" href="{{ mail }}">Enviar por e-mail</a>{% endif %}{% endif %}</div></div>
+<p class="dica">{{ loja }} · {{ p.criado_em|dt }} · Fornecedor: {{ p.fornecedor.nome if p.fornecedor else 'não definido' }}
+  · <span class="badge {{ 'paga' if p.status == 'recebido' else ('cancelada' if p.status == 'cancelado' else 'pendente') }}">{{ p.status }}</span>
+  {% if p.observacao %}· Obs.: {{ p.observacao }}{% endif %}</p>
+{% if p.status == 'aberto' %}
+<form method="post" action="{{ url_for('pedido_receber', pid=p.id) }}" class="card">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <h2>Receber mercadoria</h2>
+  <div class="tabela"><table>
+    <tr><th>Produto</th><th>Pedido</th><th>Recebido</th><th>Custo unitário (R$)</th></tr>
+    {% for i in p.itens %}<tr><td>{{ i.descricao }}</td><td>{{ i.qtd }}</td>
+      <td><input type="number" min="0" name="rec_{{ i.id }}" value="{{ i.qtd }}" style="max-width:110px"></td>
+      <td><input name="custo_{{ i.id }}" inputmode="decimal" value="{{ i.custo }}" style="max-width:130px"></td></tr>{% endfor %}
+  </table></div>
+  <div class="form-grid">
+    <label>Vencimento do pagamento (opcional)<input type="date" name="vencimento"></label>
+    <label>Parcelas<input type="number" name="parcelas" min="1" max="24" value="1"></label>
+    <div class="full"><button class="btn">Confirmar recebimento</button></div>
+  </div>
+  <p class="dica">Ao confirmar: o estoque recebe as quantidades, o custo dos produtos é atualizado e, se você informar o vencimento, as contas a pagar são geradas.</p>
+</form>
+<form method="post" action="{{ url_for('pedido_cancelar', pid=p.id) }}" onsubmit="return confirm('Cancelar este pedido?')">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn sec">Cancelar pedido</button></form>
+{% else %}
+<div class="tabela"><table>
+  <tr><th>Produto</th><th>Pedido</th><th>Recebido</th><th>Custo unit.</th><th>Subtotal</th></tr>
+  {% for i in p.itens %}<tr><td>{{ i.descricao }}</td><td>{{ i.qtd }}</td><td>{{ i.qtd_recebida if i.qtd_recebida is not none else '—' }}</td><td>{{ i.custo|brl }}</td>
+    <td>{{ (i.custo * (i.qtd_recebida if p.status == 'recebido' else i.qtd))|brl }}</td></tr>{% endfor %}
+</table></div>
+<p class="resumo">Total: {{ p.total|brl }}{% if p.recebido_em %} · Recebido em {{ p.recebido_em|dt }}{% endif %}</p>
+{% endif %}
+{% endblock %}

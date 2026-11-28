@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Caixa{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Caixa</h1>
+  {% if atual %}<div class="abas"><button class="btn sec" data-open="m-mov">⇅ Sangria / Suprimento</button><button class="btn" data-open="m-fechar">Fechar caixa</button></div>{% endif %}</div>
+{% if not atual %}
+<form method="post" action="{{ url_for('caixa_abrir') }}" class="card narrow form-grid">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <h2 class="full">Caixa fechado</h2>
+  <label class="full">Valor inicial em dinheiro (fundo de troco)<input name="inicial" inputmode="decimal" placeholder="0,00" autofocus></label>
+  <div class="full"><button class="btn">Abrir caixa</button></div>
+</form>
+{% else %}
+<p class="dica">Aberto em {{ atual.aberto_em|dt }}{{ ' por ' ~ atual.user.nome if atual.user }}.</p>
+<div class="grid3">
+  <div class="kpi blue"><div><span>Valor inicial</span><strong>{{ atual.valor_inicial|brl }}</strong></div></div>
+  <div class="kpi green"><div><span>Vendas pagas ({{ r.n }})</span><strong>{{ r.total|brl }}</strong></div></div>
+  <div class="kpi cyan"><div><span>Dinheiro esperado no caixa</span><strong>{{ r.esperado|brl }}</strong></div></div>
+  {% if r.pend_n %}<div class="kpi warn"><div><span>Vendas pendentes ({{ r.pend_n }})</span><strong>{{ r.pend_total|brl }}</strong></div></div>{% endif %}
+</div>
+<div class="grid2 espaco">
+  <section class="card"><h2>Recebido por forma de pagamento</h2><div class="tabela"><table>
+    {% for f, v in r.por.items() %}<tr><td>{{ f|capitalize }}</td><td>{{ v|brl }}</td></tr>{% endfor %}</table></div>
+    {% if r.dev %}<p class="dica">Já descontado: reembolsos de devoluções ({{ r.dev|brl }}).</p>{% endif %}</section>
+  <section class="card"><h2>Sangrias e suprimentos</h2><div class="tabela"><table>
+    {% for m in r.movs %}<tr><td>{{ m.criado_em|dt }}</td><td>{{ m.tipo|capitalize }}</td><td class="{{ 'neg' if m.tipo == 'sangria' else 'pos' }}">{{ m.valor|brl }}</td><td>{{ m.motivo or '' }}</td></tr>
+    {% else %}<tr><td>Nenhuma movimentação.</td></tr>{% endfor %}</table></div></section>
+</div>
+<dialog class="modal" id="m-mov">
+  <div class="m-head"><h2>Sangria / Suprimento</h2><button type="button" class="x" data-close aria-label="Fechar">×</button></div>
+  <form method="post" action="{{ url_for('caixa_mov') }}" class="form-grid">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <label>Tipo<select name="tipo"><option value="sangria">Sangria (retirada)</option><option value="suprimento">Suprimento (entrada)</option></select></label>
+    <label>Valor (R$)<input name="valor" inputmode="decimal" required></label>
+    <label class="full">Motivo<input name="motivo" maxlength="200"></label>
+    <div class="full"><button class="btn">Registrar</button></div>
+  </form>
+</dialog>
+<dialog class="modal" id="m-fechar">
+  <div class="m-head"><h2>Fechar caixa</h2><button type="button" class="x" data-close aria-label="Fechar">×</button></div>
+  <form method="post" action="{{ url_for('caixa_fechar') }}" class="form-grid">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <p class="full">Dinheiro esperado: <strong>{{ r.esperado|brl }}</strong>. Conte o dinheiro da gaveta e informe abaixo.</p>
+    {% if r.pend_n %}<p class="full neg">Atenção: há {{ r.pend_n }} venda(s) pendente(s) neste caixa que não entram no total.</p>{% endif %}
+    <label class="full">Dinheiro contado (R$)<input name="contado" inputmode="decimal" required></label>
+    <label class="full">Observação<input name="obs" maxlength="255"></label>
+    <div class="full"><button class="btn">Confirmar fechamento</button></div>
+  </form>
+</dialog>
+{% endif %}
+<h2 class="sec2">Caixas anteriores</h2>
+<div class="tabela"><table>
+  <tr><th>Abertura</th><th>Fechamento</th><th>Operador</th><th>Vendas</th><th>Esperado</th><th>Contado</th><th>Diferença</th><th></th></tr>
+  {% for c in hist %}<tr><td>{{ c.aberto_em|dt }}</td><td>{{ c.fechado_em|dt }}</td><td>{{ c.user.nome if c.user else '' }}</td>
+    <td>{{ c.total_vendas|brl }}</td><td>{{ c.esperado|brl }}</td><td>{{ c.valor_contado|brl }}</td>
+    <td class="{{ 'neg' if c.diferenca < 0 else ('pos' if c.diferenca > 0) }}">{{ c.diferenca|brl }}</td>
+    <td class="acoes"><a href="{{ url_for('caixa_detalhe', cid=c.id) }}">Detalhes</a></td></tr>
+  {% else %}<tr><td colspan="8">Nenhum caixa fechado ainda.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

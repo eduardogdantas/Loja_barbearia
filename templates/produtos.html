@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Produtos{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Produtos</h1>{% if current_user.is_admin %}<div class="abas"><a class="btn sec" href="{{ url_for('produtos_importar') }}">⇪ Importar planilha</a><button class="btn" data-open="m-prod">＋ Novo produto</button></div>{% endif %}</div>
+{% if current_user.is_admin %}
+<dialog class="modal" id="m-prod" {% if edit %}data-autoopen{% endif %}>
+  <div class="m-head"><h2>{{ 'Editar produto' if edit else 'Novo produto' }}</h2><button type="button" class="x" data-close aria-label="Fechar">×</button></div>
+  <form method="post" action="{{ url_for('produto_salvar') }}" class="form-grid" enctype="multipart/form-data">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    <input type="hidden" name="id" value="{{ edit.id if edit }}">
+    <label>Nome<input name="nome" required value="{{ edit.nome if edit }}"></label>
+    <label>Categoria<input name="categoria" list="cats" value="{{ edit.categoria or '' if edit }}"></label>
+    <datalist id="cats">{% for c in cats %}<option value="{{ c }}">{% endfor %}</datalist>
+    <label>Código de barras<input name="codigo_barras" inputmode="numeric" placeholder="Bipe ou digite (vazio = gerar)" value="{{ edit.codigo_barras or '' if edit }}"></label>
+    <label>Preço de venda (R$)<input name="preco_venda" inputmode="decimal" required value="{{ edit.preco_venda if edit }}"></label>
+    <label>Preço no app dos barbeiros (opcional)<input name="preco_app" inputmode="decimal" placeholder="vazio = preço normal" value="{{ edit.preco_app if edit and edit.preco_app }}"></label>
+    <label>Custo (R$)<input name="custo" inputmode="decimal" required value="{{ edit.custo if edit }}"></label>
+    <label>Ponto de reposição<input type="number" min="0" name="ponto_reposicao" value="{{ edit.ponto_reposicao if edit else 0 }}"></label>
+    {% if not edit %}<label>Quantidade inicial<input type="number" min="0" name="estoque" value="0"></label>{% endif %}
+    <label>Fornecedor<select name="fornecedor_id"><option value="">—</option>
+      {% for f in fornecedores %}<option value="{{ f.id }}" {{ 'selected' if edit and edit.fornecedor_id == f.id }}>{{ f.nome }}</option>{% endfor %}
+    </select></label>
+    <label class="full">Foto do produto<input type="file" name="foto" accept="image/*"></label>
+    {% if edit and edit.foto %}<label class="full chk"><input type="checkbox" name="remover_foto" value="1"> Remover a foto atual</label>{% endif %}
+    <label class="full chk"><input type="checkbox" name="publico" value="1" {{ 'checked' if not edit or edit.publico }}> Mostrar no catálogo online</label>
+    <label class="full">Descrição<textarea name="descricao" rows="2">{{ edit.descricao or '' if edit }}</textarea></label>
+    <div class="full"><button class="btn">Salvar</button>
+      {% if edit %}<a class="btn sec" href="{{ url_for('produtos') }}">Cancelar</a>{% endif %}</div>
+  </form>
+</dialog>
+{% endif %}
+<form class="busca" method="get">
+  <input name="q" placeholder="Buscar produto…" value="{{ q }}">
+  <select name="cat"><option value="">Todas as categorias</option>
+    {% for c in cats %}<option {{ 'selected' if c == cat }}>{{ c }}</option>{% endfor %}</select>
+  <button class="btn sec">Filtrar</button>
+</form>
+<div class="tabela"><table>
+  <tr><th>Produto</th><th>Categoria</th><th>Código</th><th>Venda</th>{% if current_user.is_admin %}<th>Custo</th>{% endif %}<th>Estoque</th><th>Reposição</th>{% if current_user.is_admin %}<th></th>{% endif %}</tr>
+  {% for p in itens %}
+  <tr class="{{ 'baixo' if p.baixo }}">
+    <td>{% if p.foto %}<img class="thumb" src="{{ url_for('static', filename='uploads/produtos/' ~ p.foto) }}" alt="">{% endif %}{{ p.nome }}<small>{{ p.descricao or '' }}</small></td><td>{{ p.categoria or '' }}</td><td>{{ p.codigo_barras or '—' }}</td>
+    <td>{{ p.preco_venda|brl }}</td>{% if current_user.is_admin %}<td>{{ p.custo|brl }}</td>{% endif %}
+    <td>{{ p.estoque }}{% if p.baixo %} <span class="badge">baixo</span>{% endif %}</td><td>{{ p.ponto_reposicao }}</td>
+    {% if current_user.is_admin %}<td class="acoes">
+      <a href="{{ url_for('produtos', editar=p.id) }}">Editar</a>
+      <form method="post" action="{{ url_for('produto_excluir', pid=p.id) }}" onsubmit="return confirm('Remover este produto?')">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="link perigo">Remover</button></form></td>{% endif %}
+  </tr>
+  {% else %}<tr><td colspan="7">Nenhum produto encontrado.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

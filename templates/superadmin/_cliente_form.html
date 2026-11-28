@@ -1,0 +1,21 @@
+{# Formulário de cliente. Espera a variável c (None para novo). #}
+<form method="post" action="{{ url_for('superadmin.cliente_salvar') }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  {% if c %}<input type="hidden" name="id" value="{{ c.id }}">{% endif %}
+  <div class="fg">
+    <div class="full"><label>Nome da loja / cliente *</label><input name="nome" required value="{{ c.nome if c }}"></div>
+    <div><label>Responsável</label><input name="responsavel" value="{{ c.responsavel or '' if c }}"></div>
+    <div><label>Telefone (WhatsApp)</label><input name="telefone" value="{{ c.telefone or '' if c }}"></div>
+    <div><label>E-mail</label><input type="email" name="email" value="{{ c.email or '' if c }}"></div>
+    <div><label>Endereço do sistema (URL)</label><input name="url" placeholder="https://loja.exemplo.com.br" value="{{ c.url or '' if c }}"></div>
+    <div><label>Plano</label><input name="plano" placeholder="Básico, Pro..." value="{{ c.plano or '' if c }}"></div>
+    <div><label>Mensalidade (R$)</label><input name="valor_mensal" inputmode="decimal" value="{{ ('%.2f'|format(c.valor_mensal)).replace('.', ',') if c else '' }}"></div>
+    <div><label>Dia do vencimento (1-28)</label><input type="number" min="1" max="28" name="dia_venc" value="{{ c.dia_venc if c else 10 }}"></div>
+    <div><label>Cliente desde</label><input type="date" name="inicio" value="{{ c.inicio if c and c.inicio }}"></div>
+    <div><label>Status</label>
+      <select name="status">{% for s in status_lista %}<option value="{{ s }}" {{ 'selected' if c and c.status == s }}>{{ s|capitalize }}</option>{% endfor %}</select>
+    </div>
+    <div class="full"><label>Observações</label><textarea name="obs">{{ c.obs or '' if c }}</textarea></div>
+  </div>
+  <button class="btn">Salvar cliente</button>
+</form>

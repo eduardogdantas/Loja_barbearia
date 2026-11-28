@@ -1,0 +1,102 @@
+{% extends "superadmin/base.html" %}
+{% from "superadmin/_m.html" import stat, csrf with context %}
+{% block title %}Empréstimo #{{ e.id }}{% endblock %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:18px">
+  <h1 style="margin:0">{{ e.devedor.nome }} <span class="mut" style="font-size:16px">empréstimo #{{ e.id }}</span>
+    {% if e.status == 'quitado' %}<span class="badge ok">Quitado</span>{% elif e.status == 'cancelado' %}<span class="badge">Cancelado</span>{% elif e.atrasado %}<span class="badge erro">Em atraso</span>{% else %}<span class="badge info">Em dia</span>{% endif %}</h1>
+  <div class="acoes">
+    <a class="btn sec" href="{{ url_for('superadmin.emp_devedor', did=e.devedor_id) }}">Ver devedor</a>
+    {% set w = sa_wa(e.devedor.telefone, 'Olá ' ~ e.devedor.nome ~ ', tudo bem?') %}
+    {% if w %}<a class="btn wa" href="{{ w }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}
+  </div>
+</div>
+
+<div class="cards">
+  {{ stat('Valor emprestado', e.principal|brl, 'azul', e.tipo and sa_tipos.get(e.tipo, '') ) }}
+  {{ stat('Total do contrato', e.total|brl, 'indigo', 'juros: ' ~ (e.juros_total|brl) ~ ' (' ~ ('%.2f'|format(e.taxa)) ~ '% a.m.)') }}
+  {{ stat('Já recebido', e.pago|brl, 'verde', e.qtd_pagas ~ ' de ' ~ e.n_parcelas ~ ' parcelas') }}
+  {{ stat('Falta receber', e.restante|brl, 'vermelho' if e.atrasado else 'amarelo', 'multa ' ~ ('%.2f'|format(e.multa_pct)) ~ '% + mora ' ~ ('%.2f'|format(e.mora_pct_mes)) ~ '% a.m. por dia') }}
+</div>
+{% if e.obs %}<p class="mut">Obs.: {{ e.obs }}</p>{% endif %}
+
+{% if e.status == 'ativo' and e.tipo == 'recorrente' %}
+<section class="box" style="margin-bottom:16px">
+  <h2>Quitar principal e encerrar</h2>
+  <p class="mut pq">Use quando o cliente devolver o principal ({{ e.principal|brl }}) para encerrar este contrato recorrente.</p>
+  <form method="post" action="{{ url_for('superadmin.emp_quitar', eid=e.id) }}"
+        style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"
+        onsubmit="return confirm('Registrar quitação deste empréstimo?')">
+    {{ csrf() }}
+    <input name="valor" inputmode="decimal" placeholder="Valor (opcional)" style="width:140px">
+    <select name="forma" aria-label="Forma">{% for fm in formas %}<option>{{ fm }}</option>{% endfor %}</select>
+    <input name="obs" placeholder="Observação" style="min-width:180px">
+    <button class="btn verde pq">Quitar empréstimo</button>
+  </form>
+</section>
+{% endif %}
+
+<section class="box flat">
+  <div class="hd"><h2>Parcelas</h2></div>
+  <div class="tbl-w"><table class="tbl">
+    <tr><th>#</th><th>Vencimento</th><th class="num">Valor</th><th class="num">Pago</th><th class="num">Multa/mora</th><th class="num">A pagar hoje</th><th>Situação</th><th>Receber</th></tr>
+    {% for p in e.parcelas %}
+    <tr id="p{{ p.id }}" class="{{ 'late' if p.dias_atraso }}">
+      <td>{{ p.numero }}/{{ e.n_parcelas }}</td><td>{{ p.vencimento|dia }}</td>
+      <td class="num">{{ p.valor|brl }}</td><td class="num">{{ p.pago|brl }}</td>
+      <td class="num">{{ p.encargos|brl if p.encargos else '-' }}</td>
+      <td class="num"><strong>{{ p.atualizado|brl if not p.quitada else '-' }}</strong></td>
+      <td>{% if p.quitada %}<span class="badge ok">Paga{% if p.pago_em %} em {{ p.pago_em|dia }}{% endif %}</span>{% elif p.dias_atraso %}<span class="badge erro">{{ p.dias_atraso }} dia(s) de atraso</span>{% elif p.pago > 0 %}<span class="badge aviso">Parcial</span>{% else %}<span class="badge info">A vencer</span>{% endif %}</td>
+      <td>
+        {% if not p.quitada and e.status != 'cancelado' %}
+        <form method="post" action="{{ url_for('superadmin.emp_pagar', eid=e.id) }}" class="pagar">
+          {{ csrf() }}<input type="hidden" name="parcela_id" value="{{ p.id }}">
+          <input name="valor" inputmode="decimal" value="{{ ('%.2f'|format(p.atualizado)).replace('.', ',') }}" aria-label="Valor recebido">
+          <select name="forma" aria-label="Forma">{% for fm in formas %}<option>{{ fm }}</option>{% endfor %}</select>
+          <button class="btn verde pq">Receber</button>
+        </form>
+        <details style="margin-top:6px">
+          <summary class="mut pq" style="cursor:pointer">Ajustar data/valor</summary>
+          <form method="post" action="{{ url_for('superadmin.emp_ajustar_parcela', eid=e.id, pid=p.id) }}"
+                style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center">
+            {{ csrf() }}
+            <input type="date" name="vencimento" value="{{ p.vencimento.isoformat() }}" required aria-label="Novo vencimento">
+            <input type="text" name="valor" inputmode="decimal"
+                   value="{{ ('%.2f'|format(p.valor)).replace('.', ',') }}"
+                   placeholder="420,00" required aria-label="Novo valor" style="width:90px">
+            <button class="btn sec pq">Salvar</button>
+          </form>
+        </details>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table></div>
+</section>
+
+<section class="box flat">
+  <div class="hd"><h2>Histórico de recebimentos</h2></div>
+  {% if e.pagamentos %}
+  <div class="tbl-w"><table class="tbl">
+    <tr><th>Data</th><th>Parcela</th><th class="num">Recebido</th><th class="num">Principal</th><th class="num">Juros+multa</th><th>Forma</th><th></th></tr>
+    {% for x in e.pagamentos %}
+    <tr{% if x.estornado %} style="opacity:.5;text-decoration:line-through"{% endif %}>
+      <td class="nw">{{ x.criado_em|dt }}</td><td>{{ x.parcela.numero }}/{{ e.n_parcelas }}</td>
+      <td class="num">{{ x.valor|brl }}</td><td class="num">{{ x.principal|brl }}</td><td class="num">{{ x.juros|brl }}</td><td>{{ x.forma or '' }}</td>
+      <td class="num">{% if not x.estornado %}
+        <form method="post" action="{{ url_for('superadmin.emp_estornar', xid=x.id) }}" onsubmit="return confirm('Estornar este pagamento?')">{{ csrf() }}<button class="btn sec pq">Estornar</button></form>
+      {% else %}<span class="mut pq">estornado</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<div class="vazio">Nenhum pagamento registrado.</div>{% endif %}
+</section>
+
+{% if e.status != 'cancelado' %}
+<section class="box">
+  <h2>Cancelar empréstimo</h2>
+  <p class="mut pq">Use apenas para lançamento errado. Só é possível se não houver pagamentos ativos (estorne-os antes).</p>
+  <form method="post" action="{{ url_for('superadmin.emp_cancelar', eid=e.id) }}" onsubmit="return confirm('Cancelar este empréstimo?')">{{ csrf() }}<button class="btn verm">Cancelar empréstimo</button></form>
+</section>
+{% endif %}
+{% endblock %}
