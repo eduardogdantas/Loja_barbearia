@@ -35,7 +35,19 @@ login = LoginManager(app)
 login.login_view = "entrar"
 login.login_message = None  # sem aviso ao redirecionar para o login
 
-# ------------------------------------------------------------------ modelos
+raw_db_url = (
+    os.getenv("DATABASE_URL")
+    or os.getenv("MYSQL_URL")
+    or "mysql+pymysql://root:senha@localhost:3306/loja_barbearia?charset=utf8mb4"
+)
+if raw_db_url.startswith("mysql://"):
+    raw_db_url = raw_db_url.replace("mysql://", "mysql+pymysql://", 1)
+    
+with app.app_context():
+    db.create_all()
+    # se tiver ensure_schema(), chame aqui também:
+    # ensure_schema()
+
 class User(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     nome = db.Column(db.String(120), nullable=False)
