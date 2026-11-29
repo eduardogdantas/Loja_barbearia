@@ -34,7 +34,6 @@ from flask import (Flask, Response, abort, flash, jsonify, redirect, render_temp
 from flask_login import (LoginManager, UserMixin, current_user, login_required, login_user,
                          logout_user)
 from flask_sqlalchemy import SQLAlchemy
-from jinja2 import DictLoader
 from markupsafe import Markup
 from sqlalchemy import func
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -71,24 +70,19 @@ TIPOS = {"simples": "Juros simples (parcelas fixas)",
 STATUS_CLIENTE = ("teste", "ativo", "suspenso", "cancelado")
 FORMAS = ("dinheiro", "pix", "transferencia", "outro")
 
-
 # ====================================================================== funções puras
 def q2(v):
     return Decimal(v).quantize(CENT, rounding=ROUND_HALF_UP)
-
 
 def fmt_brl(v):
     s = f"{Decimal(v or 0):,.2f}"
     return "R$ " + s.replace(",", "X").replace(".", ",").replace("X", ".")
 
-
 def fmt_dia(v):
     return v.strftime("%d/%m/%Y") if v else ""
 
-
 def so_digitos(t):
     return "".join(ch for ch in (t or "") if ch.isdigit())
-
 
 def wa_url(telefone, texto):
     d = so_digitos(telefone)
@@ -97,7 +91,6 @@ def wa_url(telefone, texto):
     if len(d) <= 11:
         d = "55" + d
     return f"https://wa.me/{d}?text={quote(texto)}"
-
 
 def dec(v, default="0"):
     s = str(v or default).replace("R$", "").strip()
@@ -108,10 +101,8 @@ def dec(v, default="0"):
     except InvalidOperation:
         return Decimal(default)
 
-
 def money(v):
     return q2(dec(v))
-
 
 def to_int(v, default=0):
     try:
@@ -119,19 +110,16 @@ def to_int(v, default=0):
     except (TypeError, ValueError):
         return default
 
-
 def _date(s, d=None):
     try:
         return date.fromisoformat((s or "").strip())
     except ValueError:
         return d
 
-
 def add_months(d, n):
     m = d.month - 1 + n
     y, m = d.year + m // 12, m % 12 + 1
     return date(y, m, min(d.day, calendar.monthrange(y, m)[1]))
-
 
 def gerar_parcelas(principal, taxa_pct, n, tipo, primeiro_venc):
     """Cronograma: lista de dicts (numero, vencimento, principal, juros, valor).
@@ -164,12 +152,10 @@ def gerar_parcelas(principal, taxa_pct, n, tipo, primeiro_venc):
     return [dict(numero=k, vencimento=add_months(primeiro_venc, k - 1),
                  principal=am, juros=j, valor=am + j) for k, am, j in linhas]
 
-
 def classificar_score(pontos):
     if pontos is None:
         return "Novo"
     return "Bom" if pontos >= 80 else "Regular" if pontos >= 50 else "Ruim"
-
 
 def enviar_email(assunto, corpo):
     host = os.getenv("SMTP_HOST")
@@ -197,7 +183,6 @@ def enviar_email(assunto, corpo):
     except Exception as e:  # noqa: BLE001
         return False, str(e)
 
-
 # ====================================================================== modelos
 class Usuario(UserMixin, db.Model):
     __tablename__ = "sa_usuario"
@@ -206,7 +191,6 @@ class Usuario(UserMixin, db.Model):
     email = db.Column(db.String(150), unique=True, nullable=False)
     senha_hash = db.Column(db.String(255), nullable=False)
     ativo = db.Column(db.Boolean, default=True)
-
 
 class ClienteSaas(db.Model):
     __tablename__ = "sa_cliente"
@@ -242,7 +226,6 @@ class ClienteSaas(db.Model):
     def em_atraso(self):
         return any(c.atrasada for c in self.cobrancas)
 
-
 class Cobranca(db.Model):
     __tablename__ = "sa_cobranca"
     id = db.Column(db.Integer, primary_key=True)
@@ -262,7 +245,6 @@ class Cobranca(db.Model):
     def atrasada(self):
         return self.status == "aberta" and self.vencimento < date.today()
 
-
 class SaLog(db.Model):
     __tablename__ = "sa_log"
     id = db.Column(db.Integer, primary_key=True)
@@ -271,7 +253,6 @@ class SaLog(db.Model):
     detalhe = db.Column(db.String(300))
     ip = db.Column(db.String(60))
     criado_em = db.Column(db.DateTime, default=datetime.now, index=True)
-
 
 class Devedor(db.Model):
     __tablename__ = "emp_devedor"
@@ -283,7 +264,6 @@ class Devedor(db.Model):
     obs = db.Column(db.Text)
     ativo = db.Column(db.Boolean, nullable=False, default=True)
     criado_em = db.Column(db.DateTime, default=datetime.now)
-
 
 class Emprestimo(db.Model):
     __tablename__ = "emp_emprestimo"
@@ -322,7 +302,6 @@ class Emprestimo(db.Model):
     def atrasado(self):
         return self.status == "ativo" and any(p.vencimento < date.today() for p in self.abertas)
 
-
 class Parcela(db.Model):
     __tablename__ = "emp_parcela"
     id = db.Column(db.Integer, primary_key=True)
@@ -357,7 +336,6 @@ class Parcela(db.Model):
     @property
     def atualizado(self): return self.restante + self.encargos
 
-
 class Pagamento(db.Model):
     __tablename__ = "emp_pagamento"
     id = db.Column(db.Integer, primary_key=True)
@@ -376,18 +354,15 @@ class Pagamento(db.Model):
     estornado = db.Column(db.Boolean, nullable=False, default=False, server_default="0")
     criado_em = db.Column(db.DateTime, default=datetime.now, index=True)
 
-
 @login.user_loader
 def _load_user(uid):
     u = db.session.get(Usuario, to_int(uid))
     return u if u and u.ativo else None
 
-
 # ====================================================================== utilidades
 def _log(acao, detalhe=""):
     email = current_user.email if current_user.is_authenticated else None
     db.session.add(SaLog(email=email, acao=acao, detalhe=(detalhe or "")[:300], ip=request.remote_addr))
-
 
 def _voltar(padrao, **kw):
     v = request.form.get("voltar", "")
@@ -395,16 +370,13 @@ def _voltar(padrao, **kw):
         return redirect(v)
     return redirect(url_for(padrao, **kw))
 
-
 def _csrf_token():
     if "csrf" not in session:
         session["csrf"] = secrets.token_urlsafe(24)
     return session["csrf"]
 
-
 def csrf():
     return Markup(f'<input type="hidden" name="_csrf" value="{_csrf_token()}">')
-
 
 @app.before_request
 def _csrf_protect():
@@ -412,7 +384,6 @@ def _csrf_protect():
         tok = request.form.get("_csrf") or request.headers.get("X-CSRF")
         if not tok or tok != session.get("csrf"):
             abort(400, "Token CSRF inválido. Recarregue a página.")
-
 
 def emp_required(f):
     @wraps(f)
@@ -423,7 +394,6 @@ def emp_required(f):
             return redirect(url_for("emp_pin", next=request.full_path.rstrip("?")))
         return f(*a, **k)
     return w
-
 
 def score_devedor(d):
     hoje = date.today()
@@ -436,15 +406,12 @@ def score_devedor(d):
             pts += 1 if (p.pago_em and p.pago_em.date() <= p.vencimento) else 0.6
     return round(100 * pts / len(ps))
 
-
 def _status_emp(e):
     if e.status != "cancelado":
         e.status = "quitado" if all(p.quitada for p in e.parcelas) else "ativo"
 
-
 def fmt_dt(v):
     return v.strftime("%d/%m/%Y %H:%M") if v else ""
-
 
 app.add_template_filter(fmt_dia, "dia")
 app.add_template_filter(fmt_dt, "dt")
@@ -452,11 +419,9 @@ app.add_template_filter(fmt_brl, "brl")
 app.jinja_env.globals.update(csrf=csrf, sa_wa=wa_url, sa_tipos=TIPOS,
                              sa_score=score_devedor, sa_score_txt=classificar_score)
 
-
 @app.context_processor
 def _ctx():
     return dict(csrf_token=_csrf_token())
-
 
 # ====================================================================== login
 @app.route("/entrar", methods=["GET", "POST"])
@@ -470,15 +435,13 @@ def entrar():
             prox = request.args.get("next", "")
             return redirect(prox if prox.startswith("/") and not prox.startswith("//") else url_for("home"))
         flash("E-mail ou senha inválidos.", "erro")
-    return render_template("login")
-
+    return render_template("login.html")
 
 @app.post("/sair")
 def sair():
     session.pop("emp_ok", None)
     logout_user()
     return redirect(url_for("entrar"))
-
 
 @app.route("/senha", methods=["GET", "POST"])
 @login_required
@@ -495,8 +458,7 @@ def trocar_senha():
             db.session.commit()
             flash("Senha alterada.", "ok")
             return redirect(url_for("home"))
-    return render_template("senha")
-
+    return render_template("senha.html")
 
 # ====================================================================== monitor dos clientes
 def _fetch(url, token, path, body=None, timeout=8):
@@ -517,7 +479,6 @@ def _fetch(url, token, path, body=None, timeout=8):
     except (URLError, ValueError, OSError) as e:
         return False, str(getattr(e, "reason", e))[:150], int((time.time() - t0) * 1000)
 
-
 def _aplicar_check(c, ok, data, ms):
     antes = c.online
     c.ultimo_check, c.latencia_ms = datetime.now(), ms
@@ -534,7 +495,6 @@ def _aplicar_check(c, ok, data, ms):
             except Exception:  # noqa: BLE001
                 pass
 
-
 def checar(clientes):
     alvo = [c for c in clientes if c.url and c.token and c.status != "cancelado"]
     if not alvo:
@@ -545,7 +505,6 @@ def checar(clientes):
         _aplicar_check(c, ok, data, ms)
     db.session.commit()
     return len(alvo)
-
 
 def gerar_cobrancas(comp=None):
     comp = comp or date.today().strftime("%Y-%m")
@@ -559,7 +518,6 @@ def gerar_cobrancas(comp=None):
                                 vencimento=date(ano, mes, dia)))
         n += 1
     return n
-
 
 # ====================================================================== visão geral
 @app.route("/")
@@ -581,7 +539,6 @@ def home():
         n_online=sum(1 for c in cs if c.online), n_total=len(cs),
         logs=SaLog.query.order_by(SaLog.id.desc()).limit(8).all())
 
-
 # ====================================================================== clientes
 @app.route("/clientes")
 @login_required
@@ -595,14 +552,12 @@ def clientes():
     return render_template("superadmin/clientes.html", lista=q.order_by(ClienteSaas.nome).all(), st=st, busca=busca,
                            status_lista=STATUS_CLIENTE)
 
-
 @app.route("/clientes/<int:cid>")
 @login_required
 def cliente(cid):
     c = db.session.get(ClienteSaas, cid) or abort(404)
     cobs = sorted(c.cobrancas, key=lambda x: x.vencimento, reverse=True)
     return render_template("superadmin/cliente.html", c=c, cobs=cobs, status_lista=STATUS_CLIENTE, hoje=date.today())
-
 
 @app.post("/clientes/salvar")
 @login_required
@@ -631,7 +586,6 @@ def cliente_salvar():
     flash("Cliente salvo.", "ok")
     return redirect(url_for("cliente", cid=c.id))
 
-
 @app.post("/clientes/<int:cid>/status")
 @login_required
 def cliente_status(cid):
@@ -644,7 +598,6 @@ def cliente_status(cid):
         flash(f"Status alterado para {st}.", "ok")
     return _voltar("cliente", cid=cid)
 
-
 @app.post("/clientes/<int:cid>/token")
 @login_required
 def cliente_token(cid):
@@ -654,7 +607,6 @@ def cliente_token(cid):
     db.session.commit()
     flash("Novo token gerado. Atualize o MONITOR_TOKEN no .env do cliente.", "ok")
     return redirect(url_for("cliente", cid=cid))
-
 
 @app.post("/clientes/<int:cid>/excluir")
 @login_required
@@ -669,7 +621,6 @@ def cliente_excluir(cid):
     flash("Cliente excluído (cobranças incluídas).", "ok")
     return redirect(url_for("clientes"))
 
-
 @app.post("/clientes/<int:cid>/checar")
 @login_required
 def cliente_checar(cid):
@@ -681,14 +632,12 @@ def cliente_checar(cid):
         flash("Online." if c.online else f"Sem resposta: {c.erro}", "ok" if c.online else "erro")
     return _voltar("cliente", cid=cid)
 
-
 @app.post("/clientes/checar-todos")
 @login_required
 def clientes_checar_todos():
     n = checar(ClienteSaas.query.all())
     flash(f"{n} cliente(s) verificados.", "ok")
     return _voltar("clientes")
-
 
 @app.post("/clientes/<int:cid>/bloqueio")
 @login_required
@@ -706,7 +655,6 @@ def cliente_bloqueio(cid):
         flash(f"Não foi possível falar com o cliente: {data}", "erro")
     return redirect(url_for("cliente", cid=cid))
 
-
 # ====================================================================== cobranças
 @app.route("/cobrancas")
 @login_required
@@ -722,7 +670,6 @@ def cobrancas():
                            clientes=ClienteSaas.query.filter(ClienteSaas.status != "cancelado").order_by(ClienteSaas.nome).all(),
                            comp=date.today().strftime("%Y-%m"), formas=FORMAS)
 
-
 @app.post("/cobrancas/gerar")
 @login_required
 def cobranca_gerar():
@@ -736,7 +683,6 @@ def cobranca_gerar():
     db.session.commit()
     flash(f"{n} cobrança(s) gerada(s) para {comp}.", "ok")
     return redirect(url_for("cobrancas"))
-
 
 @app.post("/cobrancas/nova")
 @login_required
@@ -756,7 +702,6 @@ def cobranca_nova():
         flash("Cobrança criada.", "ok")
     return redirect(url_for("cobrancas"))
 
-
 @app.post("/cobrancas/<int:xid>/pagar")
 @login_required
 def cobranca_pagar(xid):
@@ -769,7 +714,6 @@ def cobranca_pagar(xid):
         flash("Pagamento registrado.", "ok")
     return _voltar("cobrancas")
 
-
 @app.post("/cobrancas/<int:xid>/cancelar")
 @login_required
 def cobranca_cancelar(xid):
@@ -780,7 +724,6 @@ def cobranca_cancelar(xid):
         db.session.commit()
     return _voltar("cobrancas")
 
-
 @app.route("/monitor")
 @login_required
 def monitor():
@@ -788,7 +731,6 @@ def monitor():
     return render_template("superadmin/monitor.html", lista=cs,
                            tot_hoje=sum((Decimal(str(c.snap.get("faturamento_hoje", 0))) for c in cs if c.online), Decimal(0)),
                            tot_mes=sum((Decimal(str(c.snap.get("faturamento_mes", 0))) for c in cs if c.online), Decimal(0)))
-
 
 @app.route("/logs")
 @login_required
@@ -798,7 +740,6 @@ def logs():
     if acao:
         q = q.filter(SaLog.acao.like(f"%{acao}%"))
     return render_template("superadmin/logs.html", lista=q.order_by(SaLog.id.desc()).limit(300).all(), acao=acao)
-
 
 # ====================================================================== empréstimos
 @app.route("/emprestimos/pin", methods=["GET", "POST"])
@@ -823,13 +764,11 @@ def emp_pin():
             flash("Senha incorreta.", "erro")
     return render_template("superadmin/emp_pin.html", prox=prox)
 
-
 @app.post("/emprestimos/sair")
 @login_required
 def emp_sair():
     session.pop("emp_ok", None)
     return redirect(url_for("home"))
-
 
 def metricas():
     hoje = date.today()
@@ -854,7 +793,6 @@ def metricas():
         n_ativos=Emprestimo.query.filter_by(status="ativo").count(),
         n_devedores_atraso=len({p.emprestimo.devedor_id for p in atraso}))
 
-
 @app.route("/emprestimos")
 @emp_required
 def emp_home():
@@ -862,7 +800,6 @@ def emp_home():
         Emprestimo.status == "ativo", Parcela.pago < Parcela.valor, Parcela.vencimento < date.today()
     ).order_by(Parcela.vencimento).limit(8).all()
     return render_template("superadmin/emp_dashboard.html", m=metricas(), atrasadas=atrasadas)
-
 
 @app.route("/emprestimos/lista")
 @emp_required
@@ -877,7 +814,6 @@ def emp_lista():
     if st == "atraso":
         lista = [e for e in Emprestimo.query.join(Devedor).filter(Emprestimo.status == "ativo").all() if e.atrasado]
     return render_template("superadmin/emp_lista.html", lista=lista, st=st, busca=busca)
-
 
 def _calc_form(f):
     P, taxa = money(f.get("principal")), dec(f.get("taxa"))
@@ -897,7 +833,6 @@ def _calc_form(f):
         return None, "Para essa modalidade, informe uma taxa maior que zero."
     return dict(P=P, taxa=taxa, n=n, tipo=tipo, data=data_emp, primeiro=primeiro), None
 
-
 @app.post("/emprestimos/simular")
 @emp_required
 def emp_simular():
@@ -910,7 +845,6 @@ def emp_simular():
     return jsonify(ok=True, total=fmt_brl(total), juros_total=fmt_brl(juros_tot),
                    parcelas=[dict(n=p["numero"], venc=fmt_dia(p["vencimento"]), valor=fmt_brl(p["valor"]),
                                   principal=fmt_brl(p["principal"]), juros=fmt_brl(p["juros"])) for p in ps])
-
 
 @app.route("/emprestimos/novo", methods=["GET", "POST"])
 @emp_required
@@ -945,13 +879,11 @@ def emp_novo():
     return render_template("superadmin/emp_novo.html", devedores=devedores, f={}, hoje=date.today(),
                            devedor_sel=to_int(request.args.get("devedor")))
 
-
 @app.route("/emprestimos/<int:eid>")
 @emp_required
 def emp_detalhe(eid):
     e = db.session.get(Emprestimo, eid) or abort(404)
     return render_template("superadmin/emp_detalhe.html", e=e, formas=FORMAS)
-
 
 @app.post("/emprestimos/<int:eid>/pagar")
 @emp_required
@@ -990,7 +922,6 @@ def emp_pagar(eid):
         flash(f"Pagamento de {fmt_brl(v)} registrado." + (" Empréstimo quitado!" if e.status == "quitado" else ""), "ok")
     return _voltar("emp_detalhe", eid=eid)
 
-
 @app.post("/emprestimos/pagamentos/<int:xid>/estornar")
 @emp_required
 def emp_estornar(xid):
@@ -1006,7 +937,6 @@ def emp_estornar(xid):
         flash("Pagamento estornado.", "ok")
     return redirect(url_for("emp_detalhe", eid=x.emprestimo_id))
 
-
 @app.post("/emprestimos/<int:eid>/cancelar")
 @emp_required
 def emp_cancelar(eid):
@@ -1019,7 +949,6 @@ def emp_cancelar(eid):
         db.session.commit()
         flash("Empréstimo cancelado.", "ok")
     return redirect(url_for("emp_detalhe", eid=eid))
-
 
 @app.post("/emprestimos/<int:eid>/parcelas/<int:pid>/ajustar")
 @emp_required
@@ -1044,7 +973,6 @@ def emp_ajustar_parcela(eid, pid):
         db.session.commit()
         flash(f"Parcela atualizada para {fmt_brl(novo_valor)} com vencimento em {fmt_dia(novo_venc)}.", "ok")
     return redirect(url_for("emp_detalhe", eid=eid))
-
 
 @app.post("/emprestimos/<int:eid>/quitar")
 @emp_required
@@ -1093,7 +1021,6 @@ def emp_quitar(eid):
     flash("Empréstimo quitado!" if e.status == "quitado" else "Pagamento registrado.", "ok")
     return redirect(url_for("emp_detalhe", eid=eid))
 
-
 @app.route("/emprestimos/vencimentos")
 @emp_required
 def emp_vencimentos():
@@ -1106,7 +1033,6 @@ def emp_vencimentos():
         hoje_l=base.filter(Parcela.vencimento == hoje).all(),
         proximas=base.filter(Parcela.vencimento > hoje, Parcela.vencimento <= hoje + timedelta(days=dias)).order_by(Parcela.vencimento).all())
 
-
 @app.route("/emprestimos/devedores")
 @emp_required
 def emp_devedores():
@@ -1116,13 +1042,11 @@ def emp_devedores():
         q = q.filter(Devedor.nome.like(f"%{busca}%"))
     return render_template("superadmin/emp_devedores.html", lista=q.order_by(Devedor.nome).all(), busca=busca)
 
-
 @app.route("/emprestimos/devedores/<int:did>")
 @emp_required
 def emp_devedor(did):
     d = db.session.get(Devedor, did) or abort(404)
     return render_template("superadmin/emp_devedor.html", d=d)
-
 
 @app.post("/emprestimos/devedores/salvar")
 @emp_required
@@ -1141,7 +1065,6 @@ def emp_devedor_salvar():
     db.session.commit()
     flash("Devedor salvo.", "ok")
     return redirect(url_for("emp_devedor", did=d.id))
-
 
 @app.route("/emprestimos/relatorios")
 @emp_required
@@ -1182,908 +1105,6 @@ def emp_relatorios():
                            tot=sum((x.valor for x in pg), Decimal(0)), juros=sum((x.juros for x in pg), Decimal(0)),
                            principal=sum((x.principal for x in pg), Decimal(0)), emprestado=Decimal(novos or 0))
 
-
-# ====================================================================== telas (templates embutidos)
-_CSS = r""":root{--azul:#0b5fd6;--linha:#e6e9f2;--txt:#2b3550;--mut:#778}
-*{box-sizing:border-box}body{margin:0;font:15px 'Segoe UI',system-ui,sans-serif;background:#f1f3f9;color:var(--txt)}
-a{color:var(--azul)}h1{font-size:26px;margin:0 0 18px;color:#1e2a4a}h2{font-size:18px;margin:0 0 12px;color:#1e2a4a}h3{font-size:15px;margin:0 0 8px;color:#1e2a4a}
-header.top{position:sticky;top:0;z-index:5;height:56px;background:#fff;box-shadow:0 1px 6px #0000001a;display:flex;align-items:center;gap:12px;padding:0 18px}
-.logo{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:600;color:#1e2a4a}.logo i{width:34px;height:34px;border-radius:50%;background:var(--azul);color:#fff;display:grid;place-items:center;font-style:normal;font-size:16px}
-.logo b{color:var(--azul)}.pill{background:#e8f0fd;color:var(--azul);border-radius:99px;padding:4px 12px;font-size:12px;font-weight:600}.pill.lock{background:#fff4d9;color:#8a6100}.sp{flex:1}
-header.top a{color:#556;text-decoration:none;font-size:14px}header.top form{margin:0}header.top button{background:none;border:0;color:#2b3550;font:inherit;cursor:pointer;padding:6px 10px}
-.wrap{display:flex;min-height:calc(100vh - 56px)}nav.side{width:224px;flex:none;background:linear-gradient(180deg,#0d6efd,#0a4fc0);padding:12px 10px}
-nav.side .grp{color:#ffffffb3;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;padding:14px 14px 6px}
-nav.side a{display:block;color:#fff;text-decoration:none;font-weight:600;padding:10px 14px;border-radius:8px;margin-bottom:3px;opacity:.92}nav.side a:hover{background:#ffffff26}nav.side a.on{background:#ffffff40;opacity:1}
-nav.side svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-right:10px;vertical-align:-4px}
-main{flex:1;min-width:0;max-width:1220px;padding:24px 26px}
-.box{background:#fff;border-radius:10px;padding:18px;box-shadow:0 1px 5px #00000012;margin-bottom:18px}.box.flat{padding:0;overflow:hidden}
-.hd{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px}.box:not(.flat)>.hd{padding:0 0 12px}.hd h2{margin:0}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-bottom:20px}
-.stat{--c:#4e73df;background:#fff;border-radius:8px;border-left:4px solid var(--c);padding:14px 16px;box-shadow:0 1px 5px #00000012}
-.stat.azul{--c:#4e73df}.stat.indigo{--c:#6f6af8}.stat.verde{--c:#1cc88a}.stat.amarelo{--c:#f6c23e}.stat.vermelho{--c:#e74a3b}.stat.ciano{--c:#36b9cc}.stat.roxo{--c:#8e5cd9}
-.stat small{display:block;color:var(--c);font-weight:700;font-size:12px;text-transform:uppercase;margin-bottom:4px}.stat strong{display:block;font-size:24px;color:var(--txt)}.stat em{display:block;font-style:normal;color:var(--mut);font-size:12px;margin-top:3px}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px;margin-bottom:18px}.grid2>.box{margin-bottom:0}
-.tbl-w{overflow-x:auto}.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--linha);vertical-align:middle}
-.tbl th{background:#f7f8fc;font-size:12px;color:#667;text-transform:uppercase;white-space:nowrap}.tbl tr:last-child td{border-bottom:0}.tbl tr.late td{background:#fff6f5}
-.num{text-align:right!important}.nw{white-space:nowrap}.mut{color:var(--mut)}.pq{font-size:13px}.vazio{padding:28px;text-align:center;color:var(--mut)}
-.acoes{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.acoes form{margin:0}form.pagar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0}form.pagar input{width:95px}form.pagar select{width:auto}
-label{display:block;font-size:13px;color:#667;margin-bottom:3px}input,select,textarea{width:100%;padding:8px 10px;border:1px solid #cfd6e4;border-radius:6px;font:inherit;background:#fff;color:var(--txt)}
-input:focus,select:focus,textarea:focus{outline:2px solid #0b5fd633;border-color:var(--azul)}textarea{min-height:70px;resize:vertical}
-.acoes input,.acoes select,.pagar input,.pagar select{width:auto}
-.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:14px}.fg .full{grid-column:1/-1}
-.filtros{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:16px}.filtros input,.filtros select{width:auto;min-width:170px}
-details.novo{background:#fff;border-radius:10px;box-shadow:0 1px 5px #00000012;margin-bottom:18px}details.novo>summary{padding:14px 18px;cursor:pointer;font-weight:600;color:var(--azul)}details.novo>div{padding:0 18px 18px}
-.btn,button.btn{display:inline-block;background:var(--azul);color:#fff;border:0;border-radius:6px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
-.btn.pq{padding:5px 11px;font-size:13px}.btn.sec{background:#fff;color:var(--txt);border:1px solid #d5dbe8}.btn.sec:hover{background:#f1f3f9}
-.btn.wa{background:#25d366;color:#fff}.btn.verde{background:#1cc88a}.btn.verm{background:#e74a3b}
-.badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;background:#e8ecf5;color:#445}.badge.ok{background:#e3f6ec;color:#1d7a43}
-.badge.erro{background:#fdeceb;color:#b3261e}.badge.aviso{background:#fff4d9;color:#8a6100}.badge.info{background:#e3eeff;color:#0b4bb0}
-.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.dot.on{background:#1cc88a}.dot.off{background:#e74a3b}
-.barra{height:8px;border-radius:4px;background:#e8ecf5;overflow:hidden;min-width:70px;margin-top:4px}.barra i{display:block;height:100%;background:var(--azul)}.barra.v i{background:#1cc88a}
-.flash{padding:12px 16px;border-radius:8px;margin-bottom:14px}.flash.ok{background:#e3f6ec;color:#1d5b2c;border:1px solid #bfe6cf}.flash.erro{background:#fdeceb;color:#8c1d18;border:1px solid #f4c6c2}
-.code{background:#1e2a4a;color:#e8eefc;font:13px Consolas,monospace;padding:12px;border-radius:8px;white-space:pre-wrap;word-break:break-all}
-dl.kv{display:grid;grid-template-columns:170px 1fr;gap:8px 14px;margin:0}dl.kv dt{color:var(--mut)}dl.kv dd{margin:0}
-@media(max-width:820px){.wrap{flex-direction:column}nav.side{width:auto;display:flex;overflow-x:auto;gap:4px;padding:8px}nav.side .grp{display:none}nav.side a{white-space:nowrap;margin:0}main{padding:16px}dl.kv{grid-template-columns:1fr}}
-@media print{header.top,nav.side,.filtros,.btn{display:none!important}main{padding:0}}
-"""
-
-_T = {}
-_T["superadmin/base.html"] = r"""{% macro ico(n) -%}
-<svg viewBox="0 0 24 24" aria-hidden="true">
-{%- if n == 'grid' %}<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>
-{%- elif n == 'users' %}<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
-{%- elif n == 'card' %}<rect x="1" y="4" width="22" height="16" rx="2"/><path d="M1 10h22"/>
-{%- elif n == 'pulse' %}<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
-{%- elif n == 'file' %}<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/>
-{%- elif n == 'money' %}<path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
-{%- elif n == 'cal' %}<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
-{%- elif n == 'user' %}<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
-{%- elif n == 'bars' %}<path d="M18 20V10M12 20V4M6 20v-6"/>
-{%- elif n == 'home' %}<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>
-{%- elif n == 'lock' %}<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-{%- endif %}</svg>
-{%- endmacro %}
-{% set ep = request.endpoint or '' %}
-{% macro item(endpoint, icone, rotulo, ativo) -%}
-<a href="{{ url_for(endpoint) }}" class="{{ 'on' if ativo }}">{{ ico(icone) }}{{ rotulo }}</a>
-{%- endmacro %}
-<!doctype html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block title %}Super Admin{% endblock %} · Super Admin</title>
-<style>""" + _CSS + r"""</style>
-</head>
-<body>
-<header class="top">
-  <div class="logo"><i>&#9986;</i>Barber<b>Store</b></div>
-  <span class="pill">Super Admin</span>
-  {% if session.get('emp_ok') %}<span class="pill lock">Empréstimos desbloqueado</span>{% endif %}
-  <span class="sp"></span>
-  <a href="{{ url_for('trocar_senha') }}">Senha</a>
-  <form method="post" action="{{ url_for('sair') }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button>Sair</button></form>
-</header>
-<div class="wrap">
-  <nav class="side">
-    <div class="grp">Painel</div>
-    {{ item('home', 'grid', 'Visão geral', ep == 'home') }}
-    {{ item('clientes', 'users', 'Clientes', ep in ('clientes', 'cliente')) }}
-    {{ item('cobrancas', 'card', 'Cobranças', ep == 'cobrancas') }}
-    {{ item('monitor', 'pulse', 'Monitoramento', ep == 'monitor') }}
-    {{ item('logs', 'file', 'Logs e auditoria', ep == 'logs') }}
-    <div class="grp">Empréstimos</div>
-    {{ item('emp_home', 'money', 'Resumo', ep == 'emp_home') }}
-    {{ item('emp_lista', 'file', 'Empréstimos', ep in ('emp_lista', 'emp_novo', 'emp_detalhe')) }}
-    {{ item('emp_vencimentos', 'cal', 'Vencimentos', ep == 'emp_vencimentos') }}
-    {{ item('emp_devedores', 'user', 'Devedores', ep in ('emp_devedores', 'emp_devedor')) }}
-    {{ item('emp_relatorios', 'bars', 'Relatórios', ep == 'emp_relatorios') }}
-  </nav>
-  <main>
-    {% for cat, msg in get_flashed_messages(with_categories=true) %}
-      <div class="flash {{ 'erro' if cat == 'erro' else 'ok' }}">{{ msg }}</div>
-    {% endfor %}
-    {% block content %}{% endblock %}
-  </main>
-</div>
-</body>
-</html>
-"""
-_T["superadmin/_m.html"] = r"""{# Macros compartilhadas. Importar com: {% from "superadmin/_m.html" import stat, csrf, st_badge with context %} #}
-{% macro csrf() %}<input type="hidden" name="_csrf" value="{{ csrf_token }}">{% endmacro %}
-
-{% macro stat(rotulo, valor, cor='', nota='') %}
-<div class="stat {{ cor }}"><small>{{ rotulo }}</small><strong>{{ valor }}</strong>{% if nota %}<em>{{ nota }}</em>{% endif %}</div>
-{% endmacro %}
-
-{% macro st_badge(s) %}
-{%- set m = {'ativo':'ok','paga':'ok','quitado':'ok','teste':'info','aberta':'info','suspenso':'aviso','atrasada':'erro','cancelado':'','cancelada':''} -%}
-<span class="badge {{ m.get(s, '') }}">{{ s|capitalize }}</span>
-{% endmacro %}
-"""
-_T["superadmin/_cliente_form.html"] = r"""{# Formulário de cliente. Espera a variável c (None para novo). #}
-<form method="post" action="{{ url_for('cliente_salvar') }}">
-  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
-  {% if c %}<input type="hidden" name="id" value="{{ c.id }}">{% endif %}
-  <div class="fg">
-    <div class="full"><label>Nome da loja / cliente *</label><input name="nome" required value="{{ c.nome if c }}"></div>
-    <div><label>Responsável</label><input name="responsavel" value="{{ c.responsavel or '' if c }}"></div>
-    <div><label>Telefone (WhatsApp)</label><input name="telefone" value="{{ c.telefone or '' if c }}"></div>
-    <div><label>E-mail</label><input type="email" name="email" value="{{ c.email or '' if c }}"></div>
-    <div><label>Endereço do sistema (URL)</label><input name="url" placeholder="https://loja.exemplo.com.br" value="{{ c.url or '' if c }}"></div>
-    <div><label>Plano</label><input name="plano" placeholder="Básico, Pro..." value="{{ c.plano or '' if c }}"></div>
-    <div><label>Mensalidade (R$)</label><input name="valor_mensal" inputmode="decimal" value="{{ ('%.2f'|format(c.valor_mensal)).replace('.', ',') if c else '' }}"></div>
-    <div><label>Dia do vencimento (1-28)</label><input type="number" min="1" max="28" name="dia_venc" value="{{ c.dia_venc if c else 10 }}"></div>
-    <div><label>Cliente desde</label><input type="date" name="inicio" value="{{ c.inicio if c and c.inicio }}"></div>
-    <div><label>Status</label>
-      <select name="status">{% for s in status_lista %}<option value="{{ s }}" {{ 'selected' if c and c.status == s }}>{{ s|capitalize }}</option>{% endfor %}</select>
-    </div>
-    <div class="full"><label>Observações</label><textarea name="obs">{{ c.obs or '' if c }}</textarea></div>
-  </div>
-  <button class="btn">Salvar cliente</button>
-</form>
-"""
-_T["superadmin/_linha_venc.html"] = r"""{% from "superadmin/_m.html" import csrf with context %}
-{# Linha de parcela com recebimento rápido. Espera p e formas. #}
-<tr class="{{ 'late' if p.dias_atraso }}">
-  <td><a href="{{ url_for('emp_detalhe', eid=p.emprestimo_id) }}#p{{ p.id }}"><strong>{{ p.emprestimo.devedor.nome }}</strong></a></td>
-  <td>{{ p.numero }}/{{ p.emprestimo.n_parcelas }}</td><td>{{ p.vencimento|dia }}</td>
-  <td class="num">{{ p.dias_atraso or '-' }}</td><td class="num">{{ p.atualizado|brl }}</td>
-  <td>
-    {% set msg = 'Olá ' ~ p.emprestimo.devedor.nome ~ ', tudo bem? Passando para lembrar da parcela ' ~ p.numero ~ '/' ~ p.emprestimo.n_parcelas ~ ' no valor de ' ~ (p.atualizado|brl) ~ ', com vencimento em ' ~ (p.vencimento|dia) ~ '. Podemos combinar o pagamento?' %}
-    {% set w = sa_wa(p.emprestimo.devedor.telefone, msg) %}
-    <div class="acoes">
-      {% if w %}<a class="btn wa pq" href="{{ w }}" target="_blank" rel="noopener">Cobrar</a>{% endif %}
-      <form method="post" action="{{ url_for('emp_pagar', eid=p.emprestimo_id) }}" class="pagar">
-        {{ csrf() }}<input type="hidden" name="parcela_id" value="{{ p.id }}"><input type="hidden" name="voltar" value="{{ request.full_path.rstrip('?') }}">
-        <input name="valor" inputmode="decimal" value="{{ ('%.2f'|format(p.atualizado)).replace('.', ',') }}" aria-label="Valor recebido">
-        <select name="forma" aria-label="Forma">{% for fm in formas %}<option>{{ fm }}</option>{% endfor %}</select>
-        <button class="btn verde pq">Receber</button>
-      </form>
-    </div>
-  </td>
-</tr>
-"""
-_T["superadmin/dashboard.html"] = r"""{% extends "superadmin/base.html" %}
-{% from "superadmin/_m.html" import stat, st_badge with context %}
-{% block title %}Visão geral{% endblock %}
-{% block content %}
-<h1>Visão geral</h1>
-<div class="cards">
-  {{ stat('Clientes ativos', n_ativos, '', n_teste ~ ' em teste') }}
-  {{ stat('Receita mensal (MRR)', mrr|brl, 'verde', 'soma das mensalidades ativas') }}
-  {{ stat('Recebido no mês', recebido_mes|brl, 'ciano') }}
-  {{ stat('Clientes inadimplentes', inad, 'vermelho', valor_atrasado|brl ~ ' em atraso') }}
-  {{ stat('Online agora', n_online ~ ' de ' ~ n_total, 'indigo', (offline|length) ~ ' offline') }}
-  {{ stat('Faturamento hoje (clientes)', fat_hoje|brl, 'roxo', 'soma dos clientes online') }}
-</div>
-
-<div class="grid2">
-  <section class="box flat">
-    <div class="hd"><h2>Precisam de atenção</h2><a href="{{ url_for('monitor') }}">Monitoramento</a></div>
-    {% if atencao %}
-    <div class="tbl-w"><table class="tbl">
-      <tr><th>Cliente</th><th>Motivo</th></tr>
-      {% for c in atencao %}
-      <tr>
-        <td><a href="{{ url_for('cliente', cid=c.id) }}">{{ c.nome }}</a></td>
-        <td>
-          {% if c.online == false %}<span class="badge erro">Offline</span> {% endif %}
-          {% if c.em_atraso %}<span class="badge aviso">Mensalidade em atraso</span> {% endif %}
-          {% if c.bloqueado %}<span class="badge erro">Bloqueado</span>{% endif %}
-        </td>
-      </tr>
-      {% endfor %}
-    </table></div>
-    {% else %}<div class="vazio">Tudo certo por aqui: nenhum cliente offline ou em atraso.</div>{% endif %}
-  </section>
-
-  <section class="box flat">
-    <div class="hd"><h2>Últimas ações</h2><a href="{{ url_for('logs') }}">Ver tudo</a></div>
-    {% if logs %}
-    <div class="tbl-w"><table class="tbl">
-      {% for l in logs %}<tr><td class="nw mut pq">{{ l.criado_em|dt }}</td><td>{{ l.detalhe or l.acao }}</td></tr>{% endfor %}
-    </table></div>
-    {% else %}<div class="vazio">Nenhuma ação registrada ainda.</div>{% endif %}
-  </section>
-</div>
-{% endblock %}
-"""
-_T["superadmin/clientes.html"] = r"""{% extends "superadmin/base.html" %}
-{% from "superadmin/_m.html" import st_badge with context %}
-{% block title %}Clientes{% endblock %}
-{% block content %}
-<h1>Clientes</h1>
-<details class="novo"><summary>+ Novo cliente</summary><div>{% with c=None %}{% include "superadmin/_cliente_form.html" %}{% endwith %}</div></details>
-
-<form class="filtros" method="get">
-  <div><label>Buscar</label><input name="q" value="{{ busca }}" placeholder="Nome do cliente"></div>
-  <div><label>Status</label>
-    <select name="status"><option value="">Todos</option>{% for s in status_lista %}<option value="{{ s }}" {{ 'selected' if st == s }}>{{ s|capitalize }}</option>{% endfor %}</select>
-  </div>
-  <button class="btn sec">Filtrar</button>
-</form>
-
-<section class="box flat">
-{% if lista %}
-<div class="tbl-w"><table class="tbl">
-  <tr><th>Cliente</th><th>Plano</th><th class="num">Mensalidade</th><th>Status</th><th>Sistema</th><th>Cobrança</th><th></th></tr>
-  {% for c in lista %}
-  <tr>
-    <td><a href="{{ url_for('cliente', cid=c.id) }}"><strong>{{ c.nome }}</strong></a><br><span class="mut pq">{{ c.responsavel or '' }}</span></td>
-    <td>{{ c.plano or '-' }}</td>
-    <td class="num">{{ c.valor_mensal|brl }}<br><span class="mut pq">dia {{ c.dia_venc }}</span></td>
-    <td>{{ st_badge(c.status) }}{% if c.bloqueado %} <span class="badge erro">Bloqueado</span>{% endif %}</td>
-    <td>{% if c.online is none %}<span class="mut">não verificado</span>{% elif c.online %}<span class="dot on"></span>Online{% else %}<span class="dot off"></span>Offline{% endif %}</td>
-    <td>{% if c.em_atraso %}<span class="badge erro">Em atraso</span>{% else %}<span class="badge ok">Em dia</span>{% endif %}</td>
-    <td class="num">
-      {% set w = sa_wa(c.telefone, 'Olá ' ~ (c.responsavel or c.nome) ~ ', tudo bem?') %}
-      {% if w %}<a class="btn wa pq" href="{{ w }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}
-    </td>
-  </tr>
-  {% endfor %}
-</table></div>
-{% else %}<div class="vazio">Nenhum cliente encontrado. Use "Novo cliente" para cadastrar o primeiro.</div>{% endif %}
-</section>
-{% endblock %}
-"""
-_T["superadmin/cliente.html"] = r"""{% extends "superadmin/base.html" %}
-{% from "superadmin/_m.html" import st_badge, csrf with context %}
-{% block title %}{{ c.nome }}{% endblock %}
-{% block content %}
-<h1>{{ c.nome }} {{ st_badge(c.status) }}{% if c.bloqueado %} <span class="badge erro">Bloqueado</span>{% endif %}</h1>
-
-<div class="grid2">
-  <section class="box">
-    <div class="hd"><h2>Situação do sistema</h2>
-      <form method="post" action="{{ url_for('cliente_checar', cid=c.id) }}">{{ csrf() }}<button class="btn sec pq">Verificar agora</button></form>
-    </div>
-    {% if c.online is none %}
-      <p class="mut">Ainda não verificado. Preencha a URL, configure o token no cliente (veja abaixo) e clique em "Verificar agora".</p>
-    {% else %}
-      <dl class="kv">
-        <dt>Estado</dt><dd>{% if c.online %}<span class="dot on"></span>Online ({{ c.latencia_ms }} ms){% else %}<span class="dot off"></span>Offline: {{ c.erro }}{% endif %}</dd>
-        <dt>Última verificação</dt><dd>{{ c.ultimo_check|dt }}</dd>
-        {% if c.online %}
-        {% set s = c.snap %}
-        <dt>Versão</dt><dd>{{ s.versao }}</dd>
-        <dt>Vendas hoje</dt><dd>{{ s.vendas_hoje }} ({{ s.faturamento_hoje|brl }})</dd>
-        <dt>Faturamento do mês</dt><dd>{{ s.faturamento_mes|brl }} em {{ s.vendas_mes }} vendas</dd>
-        <dt>Última venda</dt><dd>{{ s.ultima_venda.replace('T', ' ') if s.ultima_venda else 'nenhuma' }}</dd>
-        <dt>Produtos</dt><dd>{{ s.produtos_ativos }} ativos, {{ s.estoque_baixo }} com estoque baixo</dd>
-        <dt>Usuários / clientes</dt><dd>{{ s.usuarios_ativos }} usuários, {{ s.clientes_cadastrados }} clientes</dd>
-        <dt>Caixa</dt><dd>{{ 'aberto' if s.caixa_aberto else 'fechado' }}</dd>
-        {% endif %}
-      </dl>
-    {% endif %}
-    <hr style="border:0;border-top:1px solid var(--linha);margin:16px 0">
-    <h3>Acesso do cliente</h3>
-    <form method="post" action="{{ url_for('cliente_bloqueio', cid=c.id) }}" class="acoes">
-      {{ csrf() }}
-      <input name="mensagem" placeholder="Mensagem exibida ao cliente (opcional)" style="max-width:340px">
-      {% if c.bloqueado %}
-        <button class="btn verde" name="acao" value="desbloquear">Desbloquear</button>
-      {% else %}
-        <button class="btn verm" name="acao" value="bloquear" onclick='return confirm({{ ("Bloquear o acesso de " ~ c.nome ~ " ao sistema?")|tojson }})'>Bloquear acesso</button>
-      {% endif %}
-    </form>
-    <p class="mut pq">O bloqueio é aplicado no sistema do cliente na hora. Os dados dele não são apagados.</p>
-  </section>
-
-  <section class="box">
-    <h2>Conexão de monitoramento</h2>
-    <p class="mut pq">Coloque estas linhas no arquivo <b>.env</b> do sistema desse cliente e reinicie o serviço:</p>
-    <div class="code">MONITOR_TOKEN={{ c.token }}
-APP_VERSION=1.0</div>
-    <div class="acoes" style="margin-top:12px">
-      <form method="post" action="{{ url_for('cliente_token', cid=c.id) }}" onsubmit="return confirm('Gerar novo token? O monitoramento para até você atualizar o .env do cliente.')">{{ csrf() }}<button class="btn sec pq">Gerar novo token</button></form>
-      {% set w = sa_wa(c.telefone, 'Olá ' ~ (c.responsavel or c.nome) ~ ', tudo bem?') %}
-      {% if w %}<a class="btn wa pq" href="{{ w }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}
-      {% if c.url %}<a class="btn sec pq" href="{{ c.url }}" target="_blank" rel="noopener">Abrir sistema</a>{% endif %}
-    </div>
-  </section>
-</div>
-
-<section class="box" style="margin-top:20px">
-  <h2>Dados do cliente</h2>
-  {% include "superadmin/_cliente_form.html" %}
-</section>
-
-<section class="box flat">
-  <div class="hd"><h2>Cobranças</h2></div>
-  {% if cobs %}
-  <div class="tbl-w"><table class="tbl">
-    <tr><th>Competência</th><th>Vencimento</th><th class="num">Valor</th><th>Status</th><th></th></tr>
-    {% for x in cobs %}
-    <tr class="{{ 'late' if x.atrasada }}">
-      <td>{{ x.competencia }}</td><td>{{ x.vencimento|dia }}</td><td class="num">{{ x.valor|brl }}</td>
-      <td>{{ st_badge('atrasada' if x.atrasada else x.status) }}</td>
-      <td class="num">{% if x.status == 'aberta' %}
-        <form method="post" action="{{ url_for('cobranca_pagar', xid=x.id) }}" class="acoes" style="justify-content:flex-end">
-          {{ csrf() }}<input type="hidden" name="voltar" value="{{ request.path }}">
-          <button class="btn verde pq">Marcar como paga</button></form>{% endif %}</td>
-    </tr>
-    {% endfor %}
-  </table></div>
-  {% else %}<div class="vazio">Sem cobranças. Gere as mensalidades na aba Cobranças.</div>{% endif %}
-</section>
-
-<section class="box">
-  <h2>Excluir cliente</h2>
-  <p class="mut pq">Remove o cadastro e as cobranças deste cliente do painel. Não mexe no sistema dele. Digite o nome exato para confirmar.</p>
-  <form method="post" action="{{ url_for('cliente_excluir', cid=c.id) }}" class="acoes">
-    {{ csrf() }}<input name="confirmar" placeholder="{{ c.nome }}" style="max-width:300px" autocomplete="off">
-    <button class="btn verm">Excluir</button>
-  </form>
-</section>
-{% endblock %}
-"""
-_T["superadmin/cobrancas.html"] = r"""{% extends "superadmin/base.html" %}
-{% from "superadmin/_m.html" import st_badge, csrf with context %}
-{% block title %}Cobranças{% endblock %}
-{% block content %}
-<h1>Cobranças</h1>
-
-<div class="grid2" style="margin-bottom:20px">
-  <section class="box">
-    <h2>Gerar mensalidades do mês</h2>
-    <p class="mut pq">Cria a cobrança de cada cliente <b>ativo</b> que ainda não tem uma nessa competência, usando a mensalidade e o dia de vencimento do cadastro.</p>
-    <form method="post" action="{{ url_for('cobranca_gerar') }}" class="acoes">
-      {{ csrf() }}<input type="month" name="competencia" value="{{ comp }}" style="max-width:180px"><button class="btn">Gerar cobranças</button>
-    </form>
-  </section>
-  <details class="novo" style="margin:0"><summary>+ Cobrança avulsa</summary><div>
-    <form method="post" action="{{ url_for('cobranca_nova') }}">
-      {{ csrf() }}
-      <div class="fg">
-        <div class="full"><label>Cliente</label><select name="cliente_id" required>{% for c in clientes %}<option value="{{ c.id }}">{{ c.nome }}</option>{% endfor %}</select></div>
-        <div><label>Competência</label><input type="month" name="competencia" value="{{ comp }}"></div>
-        <div><label>Vencimento</label><input type="date" name="vencimento" required></div>
-        <div><label>Valor (R$)</label><input name="valor" inputmode="decimal" placeholder="vazio = mensalidade"></div>
-        <div><label>Observação</label><input name="obs"></div>
-      </div>
-      <button class="btn">Criar cobrança</button>
-    </form>
-  </div></details>
-</div>
-
-<div class="acoes" style="margin-bottom:14px">
-  {% for k, r in (('aberta','Em aberto'),('atrasada','Atrasadas'),('paga','Pagas'),('cancelada','Canceladas'),('todas','Todas')) %}
-    <a class="btn {{ '' if st == k else 'sec' }} pq" href="{{ url_for('cobrancas', status=k) }}">{{ r }}</a>
-  {% endfor %}
-  <span class="mut" style="margin-left:auto">Total listado: <b>{{ total|brl }}</b></span>
-</div>
-
-<section class="box flat">
-{% if lista %}
-<div class="tbl-w"><table class="tbl">
-  <tr><th>Cliente</th><th>Competência</th><th>Vencimento</th><th class="num">Valor</th><th>Status</th><th></th></tr>
-  {% for x in lista %}
-  <tr class="{{ 'late' if x.atrasada }}">
-    <td><a href="{{ url_for('cliente', cid=x.cliente_id) }}">{{ x.cliente.nome }}</a></td>
-    <td>{{ x.competencia }}</td><td>{{ x.vencimento|dia }}</td><td class="num">{{ x.valor|brl }}</td>
-    <td>{{ st_badge('atrasada' if x.atrasada else x.status) }}{% if x.pago_em %}<br><span class="mut pq">{{ x.pago_em|dt }}</span>{% endif %}</td>
-    <td class="num"><div class="acoes" style="justify-content:flex-end">
-      {% if x.status == 'aberta' %}
-        {% set msg = 'Olá ' ~ (x.cliente.responsavel or x.cliente.nome) ~ ', tudo bem? Passando para lembrar da mensalidade do sistema (' ~ x.competencia ~ ') no valor de ' ~ (x.valor|brl) ~ ', com vencimento em ' ~ (x.vencimento|dia) ~ '. Qualquer dúvida estou à disposição!' %}
-        {% set w = sa_wa(x.cliente.telefone, msg) %}
-        {% if w %}<a class="btn wa pq" href="{{ w }}" target="_blank" rel="noopener">Cobrar</a>{% endif %}
-        <form method="post" action="{{ url_for('cobranca_pagar', xid=x.id) }}">{{ csrf() }}<input type="hidden" name="voltar" value="{{ request.full_path.rstrip('?') }}"><button class="btn verde pq">Paga</button></form>
-        <form method="post" action="{{ url_for('cobranca_cancelar', xid=x.id) }}" onsubmit="return confirm('Cancelar esta cobrança?')">{{ csrf() }}<input type="hidden" name="voltar" value="{{ request.full_path.rstrip('?') }}"><button class="btn sec pq">Cancelar</button></form>
-      {% endif %}
-    </div></td>
-  </tr>
-  {% endfor %}
-</table></div>
-{% else %}<div class="vazio">Nenhuma cobrança nesse filtro.</div>{% endif %}
-</section>
-{% endblock %}
-"""
-_T["superadmin/logs.html"] = r"""{% extends "superadmin/base.html" %}
-{% block title %}Logs e auditoria{% endblock %}
-{% block content %}
-<h1>Logs e auditoria</h1>
-<form class="filtros" method="get">
-  <div><label>Filtrar por ação</label><input name="acao" value="{{ acao }}" placeholder="ex.: emprestimo, cliente, monitor"></div>
-  <button class="btn sec">Filtrar</button>
-</form>
-<section class="box flat">
-{% if lista %}
-<div class="tbl-w"><table class="tbl">
-  <tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Detalhe</th><th>IP</th></tr>
-  {% for l in lista %}
-  <tr><td class="nw">{{ l.criado_em|dt }}</td><td>{{ l.email or 'sistema' }}</td><td><span class="badge info">{{ l.acao }}</span></td><td>{{ l.detalhe }}</td><td class="mut pq">{{ l.ip or '' }}</td></tr>
-  {% endfor %}
-</table></div>
-{% else %}<div class="vazio">Nenhum registro.</div>{% endif %}
-</section>
-<p class="mut pq">Mostrando os 300 registros mais recentes. Ações do painel, acessos ao módulo de empréstimos e mudanças de estado dos clientes ficam registradas aqui.</p>
-{% endblock %}
-"""
-_T["superadmin/monitor.html"] = r"""{% extends "superadmin/base.html" %}
-{% from "superadmin/_m.html" import st_badge, stat, csrf with context %}
-{% block title %}Monitoramento{% endblock %}
-{% block content %}
-<div class="hd" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px">
-  <h1 style="margin:0">Monitoramento</h1>
-  <form method="post" action="{{ url_for('clientes_checar_todos') }}">{{ csrf() }}<input type="hidden" name="voltar" value="{{ request.path }}"><button class="btn">Atualizar todos agora</button></form>
-</div>
-<div class="cards">
-  {{ stat('Faturamento hoje', tot_hoje|brl, 'roxo', 'soma dos clientes online') }}
-  {{ stat('Faturamento do mês', tot_mes|brl, 'verde', 'soma dos clientes online') }}
-</div>
-<p class="mut pq">Dica: agende <code>flask checar-clientes</code> no cron a cada 5 minutos para receber aviso por e-mail quando um cliente cair.</p>
-
-<section class="box flat">
-{% if lista %}
-<div class="tbl-w"><table class="tbl">
-  <tr><th>Cliente</th><th>Estado</th><th class="num">Latência</th><th class="num">Vendas hoje</th><th class="num">Fat. hoje</th><th class="num">Fat. mês</th><th>Última venda</th><th class="num">Estoque baixo</th><th>Caixa</th><th>Verificado</th></tr>
-  {% for c in lista %}{% set s = c.snap %}
-  <tr class="{{ 'late' if c.online == false }}">
-    <td><a href="{{ url_for('cliente', cid=c.id) }}"><strong>{{ c.nome }}</strong></a>{% if c.bloqueado %} <span class="badge erro">Bloqueado</span>{% endif %}<br><span class="mut pq">{{ s.versao or '' }}</span></td>
-    <td>{% if c.online is none %}<span class="mut">-</span>{% elif c.online %}<span class="dot on"></span>Online{% else %}<span class="dot off"></span>Offline<br><span class="mut pq">{{ c.erro }}</span>{% endif %}</td>
-    {% if c.online %}
-    <td class="num">{{ c.latencia_ms }} ms</td><td class="num">{{ s.vendas_hoje }}</td><td class="num">{{ s.faturamento_hoje|brl }}</td><td class="num">{{ s.faturamento_mes|brl }}</td>
-    <td class="pq">{{ s.ultima_venda.replace('T', ' ') if s.ultima_venda else '-' }}</td>
-    <td class="num">{{ s.estoque_baixo }}</td><td>{{ 'aberto' if s.caixa_aberto else 'fechado' }}</td>
-    {% else %}<td colspan="6" class="mut pq">sem dados</td>{% endif %}
-    <td class="pq mut nw">{{ c.ultimo_check|dt or 'nunca' }}</td>
-  </tr>
-  {% endfor %}
-</table></div>
-{% else %}<div class="vazio">Cadastre clientes com a URL do sistema para acompanhar aqui.</div>{% endif %}
-</section>
-{% endblock %}
-"""
-_T["superadmin/emp_dashboard.html"] = r"""{% extends "superadmin/base.html" %}
-{% from "superadmin/_m.html" import stat, csrf with context %}
-{% block title %}Empréstimos{% endblock %}
-{% block content %}
-<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:18px">
-  <h1 style="margin:0">Empréstimos</h1>
-  <div class="acoes">
-    <a class="btn" href="{{ url_for('emp_novo') }}">+ Novo empréstimo</a>
-    <form method="post" action="{{ url_for('emp_sair') }}">{{ csrf() }}<button class="btn sec">Bloquear módulo</button></form>
-  </div>
-</div>
-<div class="cards">
-  {{ stat('Total a receber', m.a_receber|brl, 'azul', m.n_ativos ~ ' empréstimos ativos') }}
-  {{ stat('Capital na rua', m.capital|brl, 'indigo', 'principal ainda não devolvido') }}
-  {{ stat('Em atraso', m.em_atraso|brl, 'vermelho', m.n_devedores_atraso ~ ' devedor(es)') }}
-  {{ stat('Inadimplência', ('%.1f'|format(m.inad)) ~ '%', 'amarelo', 'atraso sobre o total a receber') }}
-  {{ stat('Vence hoje', m.vence_hoje|brl, 'ciano', 'próximos 7 dias: ' ~ (m.prox7|brl)) }}
-  {{ stat('Juros recebidos no mês', m.juros_mes|brl, 'verde', 'recebido total: ' ~ (m.recebido_mes|brl)) }}
-  {{ stat('Total já emprestado', m.emprestado|brl, 'roxo') }}
-  {{ stat('Multa e mora acumuladas', m.encargos|brl, '', 'sobre parcelas em atraso (ainda não recebido)') }}
-</div>
-
-<section class="box flat">
-  <div class="hd"><h2>Parcelas atrasadas mais antigas</h2><a href="{{ url_for('emp_vencimentos') }}">Ver todos os vencimentos</a></div>
-  {% if atrasadas %}
-  <div class="tbl-w"><table class="tbl">
-    <tr><th>Devedor</th><th>Parcela</th><th>Vencimento</th><th class="num">Dias</th><th class="num">Saldo</th></tr>
-    {% for p in atrasadas %}
-    <tr class="late">
-      <td><a href="{{ url_for('emp_detalhe', eid=p.emprestimo_id) }}">{{ p.emprestimo.devedor.nome }}</a></td>
-      <td>{{ p.numero }}/{{ p.emprestimo.n_parcelas }}</td><td>{{ p.vencimento|dia }}</td>
-      <td class="num">{{ p.dias_atraso }}</td><td class="num">{{ p.atualizado|brl }}</td>
-    </tr>
-    {% endfor %}
-  </table></div>
-  {% else %}<div class="vazio">Nenhuma parcela em atraso.</div>{% endif %}
-</section>
-{% endblock %}
-"""
-_T["superadmin/emp_lista.html"] = r"""{% extends "superadmin/base.html" %}
-{% block title %}Empréstimos{% endblock %}
-{% block content %}
-<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:18px">
-  <h1 style="margin:0">Empréstimos</h1><a class="btn" href="{{ url_for('emp_novo') }}">+ Novo empréstimo</a>
-</div>
-<form class="filtros" method="get">
-  <div><label>Devedor</label><input name="q" value="{{ busca }}" placeholder="Nome"></div>
-  <div><label>Situação</label>
-    <select name="status">
-      {% for k, r in (('ativo','Ativos'),('atraso','Em atraso'),('quitado','Quitados'),('cancelado','Cancelados'),('todos','Todos')) %}<option value="{{ k }}" {{ 'selected' if st == k }}>{{ r }}</option>{% endfor %}
-    </select></div>
-  <button class="btn sec">Filtrar</button>
-</form>
-<section class="box flat">
-{% if lista %}
-<div class="tbl-w"><table class="tbl">
-  <tr><th>#</th><th>Devedor</th><th class="num">Emprestado</th><th class="num">Taxa</th><th>Parcelas</th><th class="num">Saldo</th><th>Próximo vencimento</th><th>Situação</th></tr>
-  {% for e in lista %}
-  <tr class="{{ 'late' if e.atrasado }}">
-    <td><a href="{{ url_for('emp_detalhe', eid=e.id) }}">{{ e.id }}</a></td>
-    <td><a href="{{ url_for('emp_detalhe', eid=e.id) }}"><strong>{{ e.devedor.nome }}</strong></a><br><span class="mut pq">{{ e.data_emprestimo|dia }}</span></td>
-    <td class="num">{{ e.principal|brl }}</td><td class="num">{{ '%.2f'|format(e.taxa) }}% a.m.</td>
-    <td>{{ e.qtd_pagas }}/{{ e.n_parcelas }}<div class="barra v"><i style="width:{{ (100 * e.qtd_pagas / e.n_parcelas)|round|int }}%"></i></div></td>
-    <td class="num">{{ e.restante|brl }}</td>
-    <td>{{ e.proxima.vencimento|dia if e.proxima else '-' }}</td>
-    <td>{% if e.status == 'quitado' %}<span class="badge ok">Quitado</span>{% elif e.status == 'cancelado' %}<span class="badge">Cancelado</span>{% elif e.atrasado %}<span class="badge erro">Em atraso</span>{% else %}<span class="badge info">Em dia</span>{% endif %}</td>
-  </tr>
-  {% endfor %}
-</table></div>
-{% else %}<div class="vazio">Nenhum empréstimo nesse filtro.</div>{% endif %}
-</section>
-{% endblock %}
-"""
-_T["superadmin/emp_novo.html"] = r"""{% extends "superadmin/base.html" %}
-{% from "superadmin/_m.html" import csrf with context %}
-{% block title %}Novo empréstimo{% endblock %}
-{% block content %}
-<h1>Novo empréstimo</h1>
-<form method="post" id="f">
-  {{ csrf() }}
-  <div class="grid2">
-    <section class="box">
-      <h2>Devedor</h2>
-      <div class="fg">
-        <div class="full"><label>Devedor já cadastrado</label>
-          <select name="devedor_id" id="dev">
-            <option value="">+ Cadastrar um novo</option>
-            {% for d in devedores %}<option value="{{ d.id }}" {{ 'selected' if (f.get('devedor_id')|string == d.id|string) or (devedor_sel == d.id) }}>{{ d.nome }}</option>{% endfor %}
-          </select></div>
-      </div>
-      <div class="fg" id="novo">
-        <div class="full"><label>Nome do novo devedor</label><input name="nome_novo" value="{{ f.get('nome_novo', '') }}"></div>
-        <div><label>CPF</label><input name="cpf_novo" value="{{ f.get('cpf_novo', '') }}"></div>
-        <div><label>Telefone (WhatsApp)</label><input name="telefone_novo" value="{{ f.get('telefone_novo', '') }}"></div>
-      </div>
-      <h2 style="margin-top:8px">Condições</h2>
-      <div class="fg">
-        <div><label>Valor emprestado (R$) *</label><input name="principal" inputmode="decimal" required value="{{ f.get('principal', '') }}"></div>
-        <div><label>Juros (% ao mês) *</label><input name="taxa" inputmode="decimal" required value="{{ f.get('taxa', '') }}"></div>
-        <div><label>Nº de parcelas *</label><input type="number" name="n_parcelas" min="1" max="360" required value="{{ f.get('n_parcelas', 1) }}"></div>
-        <div class="full"><label>Tipo de cálculo</label>
-          <select name="tipo">{% for k, r in sa_tipos.items() %}<option value="{{ k }}" {{ 'selected' if f.get('tipo') == k }}>{{ r }}</option>{% endfor %}</select></div>
-        <div><label>Data do empréstimo</label><input type="date" name="data" value="{{ f.get('data') or hoje }}"></div>
-        <div><label>1º vencimento</label><input type="date" name="primeiro_venc" value="{{ f.get('primeiro_venc', '') }}"></div>
-        <div><label>Multa por atraso (%)</label><input name="multa_pct" inputmode="decimal" value="{{ f.get('multa_pct', '2') }}"></div>
-        <div><label>Mora (% ao mês, por dia)</label><input name="mora_pct_mes" inputmode="decimal" value="{{ f.get('mora_pct_mes', '1') }}"></div>
-        <div class="full"><label>Observações</label><input name="obs" maxlength="300" value="{{ f.get('obs', '') }}"></div>
-      </div>
-      <div class="acoes"><button class="btn">Registrar empréstimo</button><a class="btn sec" href="{{ url_for('emp_lista') }}">Cancelar</a></div>
-    </section>
-
-    <section class="box">
-      <h2>Simulação das parcelas</h2>
-      <p class="mut pq" id="msg">Preencha valor, juros e parcelas para ver o cronograma.</p>
-      <div id="resumo" class="pq" style="margin-bottom:10px"></div>
-      <div class="tbl-w"><table class="tbl" id="tab" hidden>
-        <thead><tr><th>#</th><th>Vencimento</th><th class="num">Principal</th><th class="num">Juros</th><th class="num">Parcela</th></tr></thead><tbody></tbody>
-      </table></div>
-    </section>
-  </div>
-</form>
-<script>
-(function () {
-  var f = document.getElementById('f'), dev = document.getElementById('dev'), novo = document.getElementById('novo');
-  var tab = document.getElementById('tab'), body = tab.querySelector('tbody'), msg = document.getElementById('msg'), resumo = document.getElementById('resumo');
-  var timer;
-  function modo() { novo.style.display = dev.value ? 'none' : ''; }
-  function cel(tr, txt, cls) { var td = document.createElement('td'); td.textContent = txt; if (cls) td.className = cls; tr.appendChild(td); }
-  function simular() {
-    var fd = new FormData(f);
-    if (!fd.get('principal') || !fd.get('taxa') || !fd.get('n_parcelas')) { return; }
-    fetch('{{ url_for("emp_simular") }}', { method: 'POST', body: fd, headers: { 'X-CSRF': '{{ csrf_token }}' } })
-      .then(function (r) { return r.json(); })
-      .then(function (j) {
-        body.textContent = '';
-        if (!j.ok) { tab.hidden = true; resumo.textContent = ''; msg.textContent = j.erro; return; }
-        msg.textContent = '';
-        resumo.textContent = 'Total a receber: ' + j.total + '  |  Juros do contrato: ' + j.juros_total;
-        j.parcelas.forEach(function (p) {
-          var tr = document.createElement('tr');
-          cel(tr, p.n); cel(tr, p.venc); cel(tr, p.principal, 'num'); cel(tr, p.juros, 'num'); cel(tr, p.valor, 'num');
-          body.appendChild(tr);
-        });
-        tab.hidden = false;
-      })
-      .catch(function () { msg.textContent = 'Não foi possível simular agora.'; });
-  }
-  f.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(simular, 350); });
-  dev.addEventListener('change', modo);
-  modo(); simular();
-})();
-</script>
-{% endblock %}
-"""
-_T["superadmin/emp_detalhe.html"] = r"""{% extends "superadmin/base.html" %}
-{% from "superadmin/_m.html" import stat, csrf with context %}
-{% block title %}Empréstimo #{{ e.id }}{% endblock %}
-{% block content %}
-<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:18px">
-  <h1 style="margin:0">{{ e.devedor.nome }} <span class="mut" style="font-size:16px">empréstimo #{{ e.id }}</span>
-    {% if e.status == 'quitado' %}<span class="badge ok">Quitado</span>{% elif e.status == 'cancelado' %}<span class="badge">Cancelado</span>{% elif e.atrasado %}<span class="badge erro">Em atraso</span>{% else %}<span class="badge info">Em dia</span>{% endif %}</h1>
-  <div class="acoes">
-    <a class="btn sec" href="{{ url_for('emp_devedor', did=e.devedor_id) }}">Ver devedor</a>
-    {% set w = sa_wa(e.devedor.telefone, 'Olá ' ~ e.devedor.nome ~ ', tudo bem?') %}
-    {% if w %}<a class="btn wa" href="{{ w }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}
-  </div>
-</div>
-
-<div class="cards">
-  {{ stat('Valor emprestado', e.principal|brl, 'azul', e.tipo and sa_tipos.get(e.tipo, '') ) }}
-  {{ stat('Total do contrato', e.total|brl, 'indigo', 'juros: ' ~ (e.juros_total|brl) ~ ' (' ~ ('%.2f'|format(e.taxa)) ~ '% a.m.)') }}
-  {{ stat('Já recebido', e.pago|brl, 'verde', e.qtd_pagas ~ ' de ' ~ e.n_parcelas ~ ' parcelas') }}
-  {{ stat('Falta receber', e.restante|brl, 'vermelho' if e.atrasado else 'amarelo', 'multa ' ~ ('%.2f'|format(e.multa_pct)) ~ '% + mora ' ~ ('%.2f'|format(e.mora_pct_mes)) ~ '% a.m. por dia') }}
-</div>
-{% if e.obs %}<p class="mut">Obs.: {{ e.obs }}</p>{% endif %}
-
-{% if e.status == 'ativo' and e.tipo == 'recorrente' %}
-<section class="box" style="margin-bottom:16px">
-  <h2>Quitar principal e encerrar</h2>
-  <p class="mut pq">Use quando o cliente devolver o principal ({{ e.principal|brl }}) para encerrar este contrato recorrente.</p>
-  <form method="post" action="{{ url_for('emp_quitar', eid=e.id) }}"
-        style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"
-        onsubmit="return confirm('Registrar quitação deste empréstimo?')">
-    {{ csrf() }}
-    <input name="valor" inputmode="decimal" placeholder="Valor (opcional)" style="width:140px">
-    <select name="forma" aria-label="Forma">{% for fm in formas %}<option>{{ fm }}</option>{% endfor %}</select>
-    <input name="obs" placeholder="Observação" style="min-width:180px">
-    <button class="btn verde pq">Quitar empréstimo</button>
-  </form>
-</section>
-{% endif %}
-
-<section class="box flat">
-  <div class="hd"><h2>Parcelas</h2></div>
-  <div class="tbl-w"><table class="tbl">
-    <tr><th>#</th><th>Vencimento</th><th class="num">Valor</th><th class="num">Pago</th><th class="num">Multa/mora</th><th class="num">A pagar hoje</th><th>Situação</th><th>Receber</th></tr>
-    {% for p in e.parcelas %}
-    <tr id="p{{ p.id }}" class="{{ 'late' if p.dias_atraso }}">
-      <td>{{ p.numero }}/{{ e.n_parcelas }}</td><td>{{ p.vencimento|dia }}</td>
-      <td class="num">{{ p.valor|brl }}</td><td class="num">{{ p.pago|brl }}</td>
-      <td class="num">{{ p.encargos|brl if p.encargos else '-' }}</td>
-      <td class="num"><strong>{{ p.atualizado|brl if not p.quitada else '-' }}</strong></td>
-      <td>{% if p.quitada %}<span class="badge ok">Paga{% if p.pago_em %} em {{ p.pago_em|dia }}{% endif %}</span>{% elif p.dias_atraso %}<span class="badge erro">{{ p.dias_atraso }} dia(s) de atraso</span>{% elif p.pago > 0 %}<span class="badge aviso">Parcial</span>{% else %}<span class="badge info">A vencer</span>{% endif %}</td>
-      <td>
-        {% if not p.quitada and e.status != 'cancelado' %}
-        <form method="post" action="{{ url_for('emp_pagar', eid=e.id) }}" class="pagar">
-          {{ csrf() }}<input type="hidden" name="parcela_id" value="{{ p.id }}">
-          <input name="valor" inputmode="decimal" value="{{ ('%.2f'|format(p.atualizado)).replace('.', ',') }}" aria-label="Valor recebido">
-          <select name="forma" aria-label="Forma">{% for fm in formas %}<option>{{ fm }}</option>{% endfor %}</select>
-          <button class="btn verde pq">Receber</button>
-        </form>
-        <details style="margin-top:6px">
-          <summary class="mut pq" style="cursor:pointer">Ajustar data/valor</summary>
-          <form method="post" action="{{ url_for('emp_ajustar_parcela', eid=e.id, pid=p.id) }}"
-                style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center">
-            {{ csrf() }}
-            <input type="date" name="vencimento" value="{{ p.vencimento.isoformat() }}" required aria-label="Novo vencimento">
-            <input type="text" name="valor" inputmode="decimal"
-                   value="{{ ('%.2f'|format(p.valor)).replace('.', ',') }}"
-                   placeholder="420,00" required aria-label="Novo valor" style="width:90px">
-            <button class="btn sec pq">Salvar</button>
-          </form>
-        </details>
-        {% endif %}
-      </td>
-    </tr>
-    {% endfor %}
-  </table></div>
-</section>
-
-<section class="box flat">
-  <div class="hd"><h2>Histórico de recebimentos</h2></div>
-  {% if e.pagamentos %}
-  <div class="tbl-w"><table class="tbl">
-    <tr><th>Data</th><th>Parcela</th><th class="num">Recebido</th><th class="num">Principal</th><th class="num">Juros+multa</th><th>Forma</th><th></th></tr>
-    {% for x in e.pagamentos %}
-    <tr{% if x.estornado %} style="opacity:.5;text-decoration:line-through"{% endif %}>
-      <td class="nw">{{ x.criado_em|dt }}</td><td>{{ x.parcela.numero }}/{{ e.n_parcelas }}</td>
-      <td class="num">{{ x.valor|brl }}</td><td class="num">{{ x.principal|brl }}</td><td class="num">{{ x.juros|brl }}</td><td>{{ x.forma or '' }}</td>
-      <td class="num">{% if not x.estornado %}
-        <form method="post" action="{{ url_for('emp_estornar', xid=x.id) }}" onsubmit="return confirm('Estornar este pagamento?')">{{ csrf() }}<button class="btn sec pq">Estornar</button></form>
-      {% else %}<span class="mut pq">estornado</span>{% endif %}</td>
-    </tr>
-    {% endfor %}
-  </table></div>
-  {% else %}<div class="vazio">Nenhum pagamento registrado.</div>{% endif %}
-</section>
-
-{% if e.status != 'cancelado' %}
-<section class="box">
-  <h2>Cancelar empréstimo</h2>
-  <p class="mut pq">Use apenas para lançamento errado. Só é possível se não houver pagamentos ativos (estorne-os antes).</p>
-  <form method="post" action="{{ url_for('emp_cancelar', eid=e.id) }}" onsubmit="return confirm('Cancelar este empréstimo?')">{{ csrf() }}<button class="btn verm">Cancelar empréstimo</button></form>
-</section>
-{% endif %}
-{% endblock %}"""
-_T["superadmin/emp_vencimentos.html"] = r"""{% extends "superadmin/base.html" %}
-{% from "superadmin/_m.html" import csrf with context %}
-{% block title %}Vencimentos{% endblock %}
-{% block content %}
-<h1>Vencimentos</h1>
-{% macro bloco(titulo, lista, vazio) %}
-<section class="box flat">
-  <div class="hd"><h2>{{ titulo }} ({{ lista|length }})</h2></div>
-  {% if lista %}
-  <div class="tbl-w"><table class="tbl">
-    <tr><th>Devedor</th><th>Parcela</th><th>Vencimento</th><th class="num">Dias</th><th class="num">Valor hoje</th><th>Ações</th></tr>
-    {% for p in lista %}{% include "superadmin/_linha_venc.html" %}{% endfor %}
-  </table></div>
-  {% else %}<div class="vazio">{{ vazio }}</div>{% endif %}
-</section>
-{% endmacro %}
-{{ bloco('Atrasadas', atrasadas, 'Nenhuma parcela atrasada.') }}
-{{ bloco('Vencem hoje', hoje_l, 'Nenhuma parcela vence hoje.') }}
-<form class="filtros" method="get">
-  <div><label>Próximos dias</label><select name="dias" onchange="this.form.submit()">{% for d in (7, 15, 30, 60) %}<option value="{{ d }}" {{ 'selected' if dias == d }}>{{ d }} dias</option>{% endfor %}</select></div>
-</form>
-{{ bloco('A vencer', proximas, 'Nada vence nesse período.') }}
-{% endblock %}
-"""
-_T["superadmin/emp_devedores.html"] = r"""{% extends "superadmin/base.html" %}
-{% from "superadmin/_m.html" import csrf with context %}
-{% block title %}Devedores{% endblock %}
-{% block content %}
-<h1>Devedores</h1>
-<details class="novo"><summary>+ Novo devedor</summary><div>
-  <form method="post" action="{{ url_for('emp_devedor_salvar') }}">
-    {{ csrf() }}
-    <div class="fg">
-      <div class="full"><label>Nome *</label><input name="nome" required></div>
-      <div><label>CPF</label><input name="cpf"></div>
-      <div><label>Telefone (WhatsApp)</label><input name="telefone"></div>
-      <div class="full"><label>Endereço</label><input name="endereco"></div>
-      <div class="full"><label>Observações</label><textarea name="obs"></textarea></div>
-    </div>
-    <button class="btn">Salvar devedor</button>
-  </form>
-</div></details>
-<form class="filtros" method="get"><div><label>Buscar</label><input name="q" value="{{ busca }}" placeholder="Nome"></div><button class="btn sec">Buscar</button></form>
-<section class="box flat">
-{% if lista %}
-<div class="tbl-w"><table class="tbl">
-  <tr><th>Nome</th><th>Telefone</th><th class="num">Empréstimos ativos</th><th class="num">Saldo devedor</th><th>Score</th></tr>
-  {% for d in lista %}
-  {% set ativos = d.emprestimos|selectattr('status', 'equalto', 'ativo')|list %}
-  {% set sc = sa_score(d) %}
-  <tr>
-    <td><a href="{{ url_for('emp_devedor', did=d.id) }}"><strong>{{ d.nome }}</strong></a></td>
-    <td>{{ d.telefone or '-' }}</td>
-    <td class="num">{{ ativos|length }}</td>
-    <td class="num">{{ (ativos|sum(attribute='restante')) | brl }}</td>
-    <td>{% set tx = sa_score_txt(sc) %}<span class="badge {{ 'ok' if tx == 'Bom' else 'aviso' if tx == 'Regular' else 'erro' if tx == 'Ruim' else '' }}">{{ tx }}{% if sc is not none %} ({{ sc }}){% endif %}</span></td>
-  </tr>
-  {% endfor %}
-</table></div>
-{% else %}<div class="vazio">Nenhum devedor cadastrado.</div>{% endif %}
-</section>
-<p class="mut pq">Score interno: pontua pagamentos em dia (100%), pagos com atraso (60%) e parcelas vencidas em aberto (0%). Quem ainda não tem histórico aparece como "Novo".</p>
-{% endblock %}
-"""
-_T["superadmin/emp_devedor.html"] = r"""{% extends "superadmin/base.html" %}
-{% from "superadmin/_m.html" import csrf with context %}
-{% block title %}{{ d.nome }}{% endblock %}
-{% block content %}
-{% set sc = sa_score(d) %}{% set tx = sa_score_txt(sc) %}
-<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:18px">
-  <h1 style="margin:0">{{ d.nome }} <span class="badge {{ 'ok' if tx == 'Bom' else 'aviso' if tx == 'Regular' else 'erro' if tx == 'Ruim' else '' }}">{{ tx }}{% if sc is not none %} ({{ sc }}){% endif %}</span></h1>
-  <div class="acoes">
-    <a class="btn" href="{{ url_for('emp_novo', devedor=d.id) }}">+ Novo empréstimo</a>
-    {% set w = sa_wa(d.telefone, 'Olá ' ~ d.nome ~ ', tudo bem?') %}{% if w %}<a class="btn wa" href="{{ w }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}
-  </div>
-</div>
-
-<section class="box">
-  <h2>Dados</h2>
-  <form method="post" action="{{ url_for('emp_devedor_salvar') }}">
-    {{ csrf() }}<input type="hidden" name="id" value="{{ d.id }}">
-    <div class="fg">
-      <div class="full"><label>Nome *</label><input name="nome" required value="{{ d.nome }}"></div>
-      <div><label>CPF</label><input name="cpf" value="{{ d.cpf or '' }}"></div>
-      <div><label>Telefone (WhatsApp)</label><input name="telefone" value="{{ d.telefone or '' }}"></div>
-      <div class="full"><label>Endereço</label><input name="endereco" value="{{ d.endereco or '' }}"></div>
-      <div class="full"><label>Observações</label><textarea name="obs">{{ d.obs or '' }}</textarea></div>
-    </div>
-    <button class="btn">Salvar</button>
-  </form>
-</section>
-
-<section class="box flat">
-  <div class="hd"><h2>Empréstimos</h2></div>
-  {% if d.emprestimos %}
-  <div class="tbl-w"><table class="tbl">
-    <tr><th>#</th><th>Data</th><th class="num">Emprestado</th><th>Parcelas</th><th class="num">Saldo</th><th>Situação</th></tr>
-    {% for e in d.emprestimos|sort(attribute='id', reverse=true) %}
-    <tr class="{{ 'late' if e.atrasado }}">
-      <td><a href="{{ url_for('emp_detalhe', eid=e.id) }}">{{ e.id }}</a></td><td>{{ e.data_emprestimo|dia }}</td>
-      <td class="num">{{ e.principal|brl }}</td><td>{{ e.qtd_pagas }}/{{ e.n_parcelas }}</td><td class="num">{{ e.restante|brl }}</td>
-      <td>{% if e.status == 'quitado' %}<span class="badge ok">Quitado</span>{% elif e.status == 'cancelado' %}<span class="badge">Cancelado</span>{% elif e.atrasado %}<span class="badge erro">Em atraso</span>{% else %}<span class="badge info">Em dia</span>{% endif %}</td>
-    </tr>
-    {% endfor %}
-  </table></div>
-  {% else %}<div class="vazio">Nenhum empréstimo para este devedor.</div>{% endif %}
-</section>
-{% endblock %}
-"""
-_T["superadmin/emp_pin.html"] = r"""{% extends "superadmin/base.html" %}
-{% from "superadmin/_m.html" import csrf with context %}
-{% block title %}Empréstimos{% endblock %}
-{% block content %}
-<div class="box" style="max-width:440px;margin:40px auto">
-  <h1 style="font-size:22px">Módulo de empréstimos</h1>
-  <p class="mut">Área protegida. Confirme a senha da sua conta para continuar. O acesso fica liberado por 30 minutos.</p>
-  <form method="post">
-    {{ csrf() }}<input type="hidden" name="next" value="{{ prox }}">
-    <label>Sua senha</label>
-    <input type="password" name="senha" required autofocus autocomplete="current-password" style="margin-bottom:14px">
-    <button class="btn">Desbloquear</button>
-  </form>
-</div>
-{% endblock %}
-"""
-_T["superadmin/emp_relatorios.html"] = r"""{% extends "superadmin/base.html" %}
-{% from "superadmin/_m.html" import stat with context %}
-{% block title %}Relatórios{% endblock %}
-{% block content %}
-<h1>Relatórios de empréstimos</h1>
-<form class="filtros" method="get">
-  <div><label>De</label><input type="date" name="de" value="{{ de }}"></div>
-  <div><label>Até</label><input type="date" name="ate" value="{{ ate }}"></div>
-  <button class="btn sec">Filtrar</button>
-  <a class="btn" href="{{ url_for('emp_relatorios', de=de, ate=ate, csv=1) }}">Exportar para Excel (CSV)</a>
-  <button type="button" class="btn sec" onclick="window.print()">Imprimir / PDF</button>
-</form>
-<div class="cards">
-  {{ stat('Recebido no período', tot|brl, 'verde', pg|length ~ ' pagamento(s)') }}
-  {{ stat('Juros e multas recebidos', juros|brl, 'roxo', 'lucro bruto do período') }}
-  {{ stat('Principal recebido', principal|brl, 'azul', 'capital devolvido') }}
-  {{ stat('Emprestado no período', emprestado|brl, 'amarelo', 'novos empréstimos') }}
-</div>
-
-<section class="box">
-  <h2>Fluxo dos últimos 6 meses</h2>
-  <div class="tbl-w"><table class="tbl">
-    <tr><th>Mês</th><th style="width:36%">Recebido</th><th class="num">Recebido</th><th class="num">Juros</th><th class="num">Emprestado</th></tr>
-    {% for m in meses %}
-    <tr>
-      <td>{{ m.rotulo }}</td>
-      <td><div class="barra v"><i style="width:{{ (100 * m.recebido / maior)|round|int }}%"></i></div></td>
-      <td class="num">{{ m.recebido|brl }}</td><td class="num">{{ m.juros|brl }}</td><td class="num">{{ m.emprestado|brl }}</td>
-    </tr>
-    {% endfor %}
-  </table></div>
-</section>
-
-<section class="box flat">
-  <div class="hd"><h2>Recebimentos do período</h2></div>
-  {% if pg %}
-  <div class="tbl-w"><table class="tbl">
-    <tr><th>Data</th><th>Devedor</th><th>Parcela</th><th class="num">Valor</th><th class="num">Principal</th><th class="num">Juros+multa</th><th>Forma</th></tr>
-    {% for x in pg %}
-    <tr><td class="nw">{{ x.criado_em|dt }}</td>
-      <td><a href="{{ url_for('emp_detalhe', eid=x.emprestimo_id) }}">{{ x.emprestimo.devedor.nome }}</a></td>
-      <td>{{ x.parcela.numero }}/{{ x.emprestimo.n_parcelas }}</td><td class="num">{{ x.valor|brl }}</td>
-      <td class="num">{{ x.principal|brl }}</td><td class="num">{{ x.juros|brl }}</td><td>{{ x.forma or '' }}</td></tr>
-    {% endfor %}
-  </table></div>
-  {% else %}<div class="vazio">Nenhum recebimento nesse período.</div>{% endif %}
-</section>
-{% endblock %}
-"""
-
-_T["login"] = r"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Super Admin</title><style>""" + _CSS + r"""</style></head>
-<body><div class="box" style="max-width:380px;margin:12vh auto 0"><div class="logo" style="margin-bottom:16px"><i>&#9986;</i>Barber<b>Store</b> <span class="pill">Super Admin</span></div>
-{% for c, m in get_flashed_messages(with_categories=true) %}<div class="flash {{ 'erro' if c == 'erro' else 'ok' }}">{{ m }}</div>{% endfor %}
-<form method="post">{{ csrf() }}<label>E-mail</label><input name="email" type="email" required autofocus style="margin-bottom:10px">
-<label>Senha</label><input name="senha" type="password" required autocomplete="current-password" style="margin-bottom:12px">
-<label style="display:flex;gap:8px;align-items:center;margin-bottom:14px"><input type="checkbox" name="lembrar" value="1" style="width:auto"> Manter conectado</label>
-<button class="btn" style="width:100%">Entrar</button></form></div></body></html>"""
-
-_T["senha"] = r"""{% extends "superadmin/base.html" %}{% block title %}Trocar senha{% endblock %}{% block content %}
-<h1>Trocar senha</h1><div class="box" style="max-width:420px"><form method="post">{{ csrf() }}
-<div class="fg"><div class="full"><label>Senha atual</label><input type="password" name="atual" required></div>
-<div class="full"><label>Nova senha (mínimo 8 caracteres)</label><input type="password" name="nova" required></div>
-<div class="full"><label>Repita a nova senha</label><input type="password" name="nova2" required></div></div>
-<button class="btn">Salvar senha</button></form></div>{% endblock %}"""
-
-app.jinja_loader = DictLoader(_T)
-
-
 # ====================================================================== inicialização e CLI
 def _bootstrap():
     db.create_all()
@@ -2093,19 +1114,16 @@ def _bootstrap():
                                senha_hash=generate_password_hash(os.getenv("ADMIN_SENHA", "admin123"))))
         db.session.commit()
 
-
 with app.app_context():
     try:
         _bootstrap()
     except Exception as e:  # noqa: BLE001
         print("Aviso: não foi possível preparar o banco:", e)
 
-
 @app.cli.command("checar-clientes")
 def cli_checar():
     """Consulta o monitor de todos os clientes (rode a cada 5 min no cron)."""
     print(f"{checar(ClienteSaas.query.all())} cliente(s) verificados.")
-
 
 @app.cli.command("gerar-cobrancas")
 def cli_cobrancas():
@@ -2113,7 +1131,6 @@ def cli_cobrancas():
     n = gerar_cobrancas()
     db.session.commit()
     print(f"{n} cobrança(s) gerada(s).")
-
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.getenv("PORT", "5001")))
