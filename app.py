@@ -573,8 +573,7 @@ def home():
     offline = [c for c in cs if c.status in ("ativo", "teste") and c.online is False]
     mes_ini = datetime.combine(hoje.replace(day=1), datetime.min.time())
     recebido_mes = sum((x.valor for x in Cobranca.query.filter(Cobranca.status == "paga", Cobranca.pago_em >= mes_ini)), Decimal(0))
-    return render_template(
-        "dashboard", n_ativos=len(ativos), n_teste=sum(1 for c in cs if c.status == "teste"),
+    return render_template("superadmin/dashboard.html", n_ativos=len(ativos), n_teste=sum(1 for c in cs if c.status == "teste"),
         mrr=sum((c.valor_mensal for c in ativos), Decimal(0)), inad=len(inad),
         valor_atrasado=sum((x.valor for x in atrasadas), Decimal(0)), recebido_mes=recebido_mes,
         offline=offline, atencao=[c for c in cs if c.id in inad or c in offline or c.bloqueado],
