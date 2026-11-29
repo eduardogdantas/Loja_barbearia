@@ -1,5 +1,5 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Super Admin</title><link rel="stylesheet" href="{{ url_for('static', filename='superadmin.css') }}"></head>
-<body><div class="box" style="max-width:380px;margin:12vh auto 0"><div class="logo" style="margin-bottom:16px"><i>&#9986;</i>Barber<b>Store</b> <span class="pill">Super Admin</span></div>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Administração</title><link rel="stylesheet" href="{{ url_for('static', filename='superadmin.css') }}"></head>
+<body class="login-page"><div class="box login-box"><div class="logo"><i>&#9881;</i>Painel <b>Admin</b></div>
 {% for c, m in get_flashed_messages(with_categories=true) %}<div class="flash {{ 'erro' if c == 'erro' else 'ok' }}">{{ m }}</div>{% endfor %}
 <form method="post">{{ csrf() }}<label>E-mail</label><input name="email" type="email" required autofocus style="margin-bottom:10px">
 <label>Senha</label><input name="senha" type="password" required autocomplete="current-password" style="margin-bottom:12px">

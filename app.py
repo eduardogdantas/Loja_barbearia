@@ -1,5 +1,5 @@
 """
-Painel Super Admin INDEPENDENTE (arquivo único).
+Painel Administrativo INDEPENDENTE (arquivo único).
 
 Contém só o que veio do superadmin.py: clientes do sistema (cadastro, status, monitor),
 cobranças (mensalidades), empréstimos a juros (devedores, parcelas, pagamentos) e log de auditoria.

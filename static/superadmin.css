@@ -39,3 +39,6 @@ details.novo{background:#fff;border-radius:10px;box-shadow:0 1px 5px #00000012;m
 dl.kv{display:grid;grid-template-columns:170px 1fr;gap:8px 14px;margin:0}dl.kv dt{color:var(--mut)}dl.kv dd{margin:0}
 @media(max-width:820px){.wrap{flex-direction:column}nav.side{width:auto;display:flex;overflow-x:auto;gap:4px;padding:8px}nav.side .grp{display:none}nav.side a{white-space:nowrap;margin:0}main{padding:16px}dl.kv{grid-template-columns:1fr}}
 @media print{header.top,nav.side,.filtros,.btn{display:none!important}main{padding:0}}
+.login-page{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
+.login-box{width:100%;max-width:380px;margin:0}
+.login-box .logo{justify-content:center;margin-bottom:20px}

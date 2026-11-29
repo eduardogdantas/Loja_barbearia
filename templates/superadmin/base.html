@@ -22,13 +22,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block title %}Super Admin{% endblock %} · Super Admin</title>
+<title>{% block title %}Administração{% endblock %} · Painel Admin</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='superadmin.css') }}">
 </head>
 <body>
 <header class="top">
-  <div class="logo"><i>&#9986;</i>Barber<b>Store</b></div>
-  <span class="pill">Super Admin</span>
+  <div class="logo"><i>&#9881;</i>Painel <b>Admin</b></div>
   {% if session.get('emp_ok') %}<span class="pill lock">Empréstimos desbloqueado</span>{% endif %}
   <span class="sp"></span>
   <a href="{{ url_for('trocar_senha') }}">Senha</a>
