@@ -1171,35 +1171,50 @@ def emp_relatorios():
 
 # ====================================================================== telas (templates embutidos)
 _CSS = """
-*{box-sizing:border-box}body{margin:0;font:15px system-ui,sans-serif;background:#eef2f8;color:#1b2430}
-nav{background:#1d3557;display:flex;flex-wrap:wrap;gap:4px;padding:8px 14px;align-items:center}
-nav a,nav button{color:#fff;text-decoration:none;padding:6px 10px;border-radius:6px;background:none;border:0;font:inherit;cursor:pointer}
-nav a:hover,nav button:hover{background:#ffffff22}nav form{margin:0 0 0 auto}nav .sp{flex:1}
-main{max-width:1100px;margin:18px auto;padding:0 14px}h1{font-size:22px;margin:0 0 14px}h2{font-size:17px;margin:22px 0 8px}
-.card,.cards>div{background:#fff;border-radius:10px;padding:14px;box-shadow:0 1px 4px #0001;margin-bottom:14px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
-.cards>div{margin:0}.cards small{color:#667;display:block}.cards b{font-size:19px}
-table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 1px 4px #0001}
-th,td{padding:8px 10px;text-align:left;border-bottom:1px solid #eef}th{background:#f6f8fc;font-size:13px;color:#556}
-.wrap{overflow-x:auto}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
-form.row,form.grid{margin-bottom:0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
-label{display:block;font-size:13px;color:#556}input,select,textarea{width:100%;padding:8px;border:1px solid #c9d2e0;border-radius:6px;font:inherit;background:#fff}
-.row input,.row select{width:auto}button,.btn{background:#1d3557;color:#fff;border:0;border-radius:6px;padding:8px 14px;font:inherit;cursor:pointer;text-decoration:none;display:inline-block}
-button.sec,.btn.sec{background:#e3e9f3;color:#1d3557}button.red{background:#b3261e}button.sm{padding:4px 9px;font-size:13px}
-.fl{padding:10px 14px;border-radius:8px;margin-bottom:10px}.fl.ok{background:#dff3e4;color:#1d5b2c}.fl.erro{background:#fde3e1;color:#8c1d18}
-.b{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;background:#e3e9f3}
-.b.ok,.b.ativo,.b.paga,.b.quitado,.b.Bom{background:#dff3e4;color:#1d5b2c}
-.b.erro,.b.atraso,.b.suspenso,.b.cancelado,.b.cancelada,.b.Ruim{background:#fde3e1;color:#8c1d18}
-.b.teste,.b.aberta,.b.Regular{background:#fff1d6;color:#7a5200}.mut{color:#667}.r{text-align:right}
-.bar{height:10px;border-radius:5px;background:#1d3557;margin:2px 0}.bar.g{background:#2e9b57}
-.login{max-width:340px;margin:12vh auto}
+*{box-sizing:border-box}body{margin:0;font:15px 'Segoe UI',system-ui,sans-serif;background:#f1f3f9;color:#2b3550}
+header{position:sticky;top:0;z-index:5;height:56px;background:#fff;box-shadow:0 1px 6px #0000001a;display:flex;align-items:center;gap:14px;padding:0 18px}
+.brand{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:600;color:#1e2a4a}.brand i{width:34px;height:34px;border-radius:50%;background:#0b5fd6;color:#fff;display:grid;place-items:center;font-style:normal;font-size:16px}
+.brand b{color:#0b5fd6}.pill{background:#e8f0fd;color:#0b5fd6;border-radius:99px;padding:4px 12px;font-size:12px}.sp{flex:1}
+header form{margin:0}header button{background:none;color:#2b3550;padding:6px 10px}header .u{color:#556}
+.lay{display:flex;min-height:calc(100vh - 56px)}aside{width:210px;flex:none;background:linear-gradient(180deg,#0d6efd,#0a4fc0);padding:12px 10px}
+aside a{display:block;color:#fff;text-decoration:none;font-weight:600;padding:11px 14px;border-radius:8px;margin-bottom:4px;opacity:.92}
+aside a:hover{background:#ffffff26}aside a.on{background:#ffffff40;opacity:1}
+main{flex:1;min-width:0;max-width:1180px;padding:24px 26px}h1{font-size:26px;margin:0 0 18px;color:#1e2a4a}h2{font-size:18px;margin:24px 0 10px;color:#1e2a4a}
+.card{background:#fff;border-radius:10px;padding:16px;box-shadow:0 1px 5px #00000012;margin-bottom:16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:18px}
+.cards>div{--c:#4e73df;background:#fff;border-radius:8px;border-left:4px solid var(--c);padding:14px 16px;box-shadow:0 1px 5px #00000012}
+.cards>div:nth-child(7n+1){--c:#f6c23e}.cards>div:nth-child(7n+2){--c:#4e73df}.cards>div:nth-child(7n+3){--c:#1cc88a}
+.cards>div:nth-child(7n+4){--c:#36b9cc}.cards>div:nth-child(7n+5){--c:#8e5cd9}.cards>div:nth-child(7n+6){--c:#e74a3b}.cards>div:nth-child(7n+7){--c:#6f6af8}
+.cards small{display:block;color:var(--c);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.2px;margin-bottom:4px}.cards b{font-size:24px;color:#2b3550}
+.cards small+small{color:#778;text-transform:none;font-weight:400;margin:2px 0 0}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 1px 5px #00000012}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid #eef0f6}th{background:#f7f8fc;font-size:12px;color:#667;text-transform:uppercase}
+.wrap{overflow-x:auto}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+form.row,form.grid{margin-bottom:0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+label{display:block;font-size:13px;color:#667;margin-bottom:3px}input,select,textarea{width:100%;padding:8px 10px;border:1px solid #cfd6e4;border-radius:6px;font:inherit;background:#fff}
+input:focus,select:focus,textarea:focus{outline:2px solid #0b5fd633;border-color:#0b5fd6}.row input,.row select{width:auto}
+button,.btn{background:#0b5fd6;color:#fff;border:0;border-radius:6px;padding:8px 16px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}
+button.sec,.btn.sec{background:#fff;color:#2b3550;border:1px solid #d5dbe8}.btn.sec:hover,button.sec:hover{background:#f1f3f9}
+button.red{background:#e74a3b}button.sm{padding:4px 10px;font-size:13px}a{color:#0b5fd6}
+.fl{padding:12px 16px;border-radius:8px;margin-bottom:12px}.fl.ok{background:#e3f6ec;color:#1d5b2c;border:1px solid #bfe6cf}.fl.erro{background:#fdeceb;color:#8c1d18;border:1px solid #f4c6c2}
+.b{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;background:#e8ecf5;color:#445}
+.b.ok,.b.ativo,.b.paga,.b.quitado,.b.Bom{background:#e3f6ec;color:#1d7a43}
+.b.erro,.b.atraso,.b.suspenso,.b.cancelado,.b.cancelada,.b.Ruim{background:#fdeceb;color:#b3261e}
+.b.teste,.b.aberta,.b.Regular{background:#fff4d9;color:#8a6100}.mut{color:#778}.r{text-align:right}
+.bar{height:10px;border-radius:5px;background:#0b5fd6;margin:2px 0}.bar.g{background:#1cc88a}
+.login{max-width:360px;margin:12vh auto}
+@media(max-width:760px){.lay{flex-direction:column}aside{width:auto;display:flex;overflow-x:auto;gap:4px;padding:8px}aside a{white-space:nowrap;margin:0}main{padding:16px}}
 """
 
-_NAV = """{% if current_user.is_authenticated %}<nav>
-<a href="{{ url_for('home') }}">Início</a><a href="{{ url_for('clientes') }}">Clientes</a>
-<a href="{{ url_for('cobrancas') }}">Cobranças</a><a href="{{ url_for('emp_home') }}">Empréstimos</a>
-<a href="{{ url_for('logs') }}">Logs</a><span class="sp"></span><a href="{{ url_for('trocar_senha') }}">Senha</a>
-<form method="post" action="{{ url_for('sair') }}">{{ csrf() }}<button>Sair</button></form></nav>{% endif %}"""
+_NAV = """{% if current_user.is_authenticated %}<header><span class="brand"><i>&#9986;</i>Barber<b>Store</b></span><span class="pill">Painel Super Admin</span><span class="sp"></span>
+<span class="u">{{ current_user.nome }}</span><a href="{{ url_for('trocar_senha') }}" style="text-decoration:none;color:#556">Senha</a>
+<form method="post" action="{{ url_for('sair') }}">{{ csrf() }}<button>Sair</button></form></header>
+<div class="lay"><aside>{% set ep = request.endpoint or '' %}
+<a href="{{ url_for('home') }}" class="{{ 'on' if ep == 'home' }}">Dashboard</a>
+<a href="{{ url_for('clientes') }}" class="{{ 'on' if ep.startswith('cliente') }}">Clientes</a>
+<a href="{{ url_for('cobrancas') }}" class="{{ 'on' if ep.startswith('cobranca') }}">Cobranças</a>
+<a href="{{ url_for('emp_home') }}" class="{{ 'on' if ep.startswith('emp_') }}">Empréstimos</a>
+<a href="{{ url_for('logs') }}" class="{{ 'on' if ep == 'logs' }}">Logs</a></aside>{% else %}<div class="lay">{% endif %}"""
 
 _EMP_NAV = """<div class="row"><a class="btn sec" href="{{ url_for('emp_home') }}">Resumo</a>
 <a class="btn sec" href="{{ url_for('emp_lista') }}">Empréstimos</a><a class="btn sec" href="{{ url_for('emp_vencimentos') }}">Vencimentos</a>
@@ -1214,10 +1229,10 @@ _PAGAR = """<form method="post" action="{{ url_for('emp_pagar', eid=p.emprestimo
 
 _T = {}
 _T["base"] = ("<!doctype html><html lang='pt-br'><head><meta charset='utf-8'>"
-              "<meta name='viewport' content='width=device-width,initial-scale=1'><title>Painel Super Admin</title>"
+              "<meta name='viewport' content='width=device-width,initial-scale=1'><title>BarberStore · Painel</title>"
               f"<style>{_CSS}</style></head><body>{_NAV}<main>"
               "{% for c, m in get_flashed_messages(with_categories=true) %}<div class='fl {{ c }}'>{{ m }}</div>{% endfor %}"
-              "{% block c %}{% endblock %}</main></body></html>")
+              "{% block c %}{% endblock %}</main></div></body></html>")
 
 _T["login"] = """{% extends "base" %}{% block c %}<div class="login card"><h1>Painel Super Admin</h1>
 <form method="post">{{ csrf() }}<label>E-mail</label><input name="email" type="email" required autofocus>
