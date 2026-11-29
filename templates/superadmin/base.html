@@ -31,23 +31,23 @@
   <span class="pill">Super Admin</span>
   {% if session.get('emp_ok') %}<span class="pill lock">Empréstimos desbloqueado</span>{% endif %}
   <span class="sp"></span>
-  <a href="{{ url_for('dashboard', loja=1) }}">Ver loja (PDV e estoque)</a>
+  <a href="{{ url_for('trocar_senha') }}">Senha</a>
   <form method="post" action="{{ url_for('sair') }}"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button>Sair</button></form>
 </header>
 <div class="wrap">
   <nav class="side">
     <div class="grp">Painel</div>
-    {{ item('superadmin.home', 'grid', 'Visão geral', ep == 'superadmin.home') }}
-    {{ item('superadmin.clientes', 'users', 'Clientes', ep in ('superadmin.clientes', 'superadmin.cliente')) }}
-    {{ item('superadmin.cobrancas', 'card', 'Cobranças', ep == 'superadmin.cobrancas') }}
-    {{ item('superadmin.monitor', 'pulse', 'Monitoramento', ep == 'superadmin.monitor') }}
-    {{ item('superadmin.logs', 'file', 'Logs e auditoria', ep == 'superadmin.logs') }}
+    {{ item('home', 'grid', 'Visão geral', ep == 'home') }}
+    {{ item('clientes', 'users', 'Clientes', ep in ('clientes', 'cliente')) }}
+    {{ item('cobrancas', 'card', 'Cobranças', ep == 'cobrancas') }}
+    {{ item('monitor', 'pulse', 'Monitoramento', ep == 'monitor') }}
+    {{ item('logs', 'file', 'Logs e auditoria', ep == 'logs') }}
     <div class="grp">Empréstimos</div>
-    {{ item('superadmin.emp_home', 'money', 'Resumo', ep == 'superadmin.emp_home') }}
-    {{ item('superadmin.emp_lista', 'file', 'Empréstimos', ep in ('superadmin.emp_lista', 'superadmin.emp_novo', 'superadmin.emp_detalhe')) }}
-    {{ item('superadmin.emp_vencimentos', 'cal', 'Vencimentos', ep == 'superadmin.emp_vencimentos') }}
-    {{ item('superadmin.emp_devedores', 'user', 'Devedores', ep in ('superadmin.emp_devedores', 'superadmin.emp_devedor')) }}
-    {{ item('superadmin.emp_relatorios', 'bars', 'Relatórios', ep == 'superadmin.emp_relatorios') }}
+    {{ item('emp_home', 'money', 'Resumo', ep == 'emp_home') }}
+    {{ item('emp_lista', 'file', 'Empréstimos', ep in ('emp_lista', 'emp_novo', 'emp_detalhe')) }}
+    {{ item('emp_vencimentos', 'cal', 'Vencimentos', ep == 'emp_vencimentos') }}
+    {{ item('emp_devedores', 'user', 'Devedores', ep in ('emp_devedores', 'emp_devedor')) }}
+    {{ item('emp_relatorios', 'bars', 'Relatórios', ep == 'emp_relatorios') }}
   </nav>
   <main>
     {% for cat, msg in get_flashed_messages(with_categories=true) %}

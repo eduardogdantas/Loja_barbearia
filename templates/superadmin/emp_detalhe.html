@@ -6,7 +6,7 @@
   <h1 style="margin:0">{{ e.devedor.nome }} <span class="mut" style="font-size:16px">empréstimo #{{ e.id }}</span>
     {% if e.status == 'quitado' %}<span class="badge ok">Quitado</span>{% elif e.status == 'cancelado' %}<span class="badge">Cancelado</span>{% elif e.atrasado %}<span class="badge erro">Em atraso</span>{% else %}<span class="badge info">Em dia</span>{% endif %}</h1>
   <div class="acoes">
-    <a class="btn sec" href="{{ url_for('superadmin.emp_devedor', did=e.devedor_id) }}">Ver devedor</a>
+    <a class="btn sec" href="{{ url_for('emp_devedor', did=e.devedor_id) }}">Ver devedor</a>
     {% set w = sa_wa(e.devedor.telefone, 'Olá ' ~ e.devedor.nome ~ ', tudo bem?') %}
     {% if w %}<a class="btn wa" href="{{ w }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}
   </div>
@@ -24,7 +24,7 @@
 <section class="box" style="margin-bottom:16px">
   <h2>Quitar principal e encerrar</h2>
   <p class="mut pq">Use quando o cliente devolver o principal ({{ e.principal|brl }}) para encerrar este contrato recorrente.</p>
-  <form method="post" action="{{ url_for('superadmin.emp_quitar', eid=e.id) }}"
+  <form method="post" action="{{ url_for('emp_quitar', eid=e.id) }}"
         style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"
         onsubmit="return confirm('Registrar quitação deste empréstimo?')">
     {{ csrf() }}
@@ -49,7 +49,7 @@
       <td>{% if p.quitada %}<span class="badge ok">Paga{% if p.pago_em %} em {{ p.pago_em|dia }}{% endif %}</span>{% elif p.dias_atraso %}<span class="badge erro">{{ p.dias_atraso }} dia(s) de atraso</span>{% elif p.pago > 0 %}<span class="badge aviso">Parcial</span>{% else %}<span class="badge info">A vencer</span>{% endif %}</td>
       <td>
         {% if not p.quitada and e.status != 'cancelado' %}
-        <form method="post" action="{{ url_for('superadmin.emp_pagar', eid=e.id) }}" class="pagar">
+        <form method="post" action="{{ url_for('emp_pagar', eid=e.id) }}" class="pagar">
           {{ csrf() }}<input type="hidden" name="parcela_id" value="{{ p.id }}">
           <input name="valor" inputmode="decimal" value="{{ ('%.2f'|format(p.atualizado)).replace('.', ',') }}" aria-label="Valor recebido">
           <select name="forma" aria-label="Forma">{% for fm in formas %}<option>{{ fm }}</option>{% endfor %}</select>
@@ -57,7 +57,7 @@
         </form>
         <details style="margin-top:6px">
           <summary class="mut pq" style="cursor:pointer">Ajustar data/valor</summary>
-          <form method="post" action="{{ url_for('superadmin.emp_ajustar_parcela', eid=e.id, pid=p.id) }}"
+          <form method="post" action="{{ url_for('emp_ajustar_parcela', eid=e.id, pid=p.id) }}"
                 style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center">
             {{ csrf() }}
             <input type="date" name="vencimento" value="{{ p.vencimento.isoformat() }}" required aria-label="Novo vencimento">
@@ -84,7 +84,7 @@
       <td class="nw">{{ x.criado_em|dt }}</td><td>{{ x.parcela.numero }}/{{ e.n_parcelas }}</td>
       <td class="num">{{ x.valor|brl }}</td><td class="num">{{ x.principal|brl }}</td><td class="num">{{ x.juros|brl }}</td><td>{{ x.forma or '' }}</td>
       <td class="num">{% if not x.estornado %}
-        <form method="post" action="{{ url_for('superadmin.emp_estornar', xid=x.id) }}" onsubmit="return confirm('Estornar este pagamento?')">{{ csrf() }}<button class="btn sec pq">Estornar</button></form>
+        <form method="post" action="{{ url_for('emp_estornar', xid=x.id) }}" onsubmit="return confirm('Estornar este pagamento?')">{{ csrf() }}<button class="btn sec pq">Estornar</button></form>
       {% else %}<span class="mut pq">estornado</span>{% endif %}</td>
     </tr>
     {% endfor %}
@@ -96,7 +96,7 @@
 <section class="box">
   <h2>Cancelar empréstimo</h2>
   <p class="mut pq">Use apenas para lançamento errado. Só é possível se não houver pagamentos ativos (estorne-os antes).</p>
-  <form method="post" action="{{ url_for('superadmin.emp_cancelar', eid=e.id) }}" onsubmit="return confirm('Cancelar este empréstimo?')">{{ csrf() }}<button class="btn verm">Cancelar empréstimo</button></form>
+  <form method="post" action="{{ url_for('emp_cancelar', eid=e.id) }}" onsubmit="return confirm('Cancelar este empréstimo?')">{{ csrf() }}<button class="btn verm">Cancelar empréstimo</button></form>
 </section>
 {% endif %}
 {% endblock %}

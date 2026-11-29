@@ -1,0 +1,6 @@
+{% extends "superadmin/base.html" %}{% block title %}Trocar senha{% endblock %}{% block content %}
+<h1>Trocar senha</h1><div class="box" style="max-width:420px"><form method="post">{{ csrf() }}
+<div class="fg"><div class="full"><label>Senha atual</label><input type="password" name="atual" required></div>
+<div class="full"><label>Nova senha (mínimo 8 caracteres)</label><input type="password" name="nova" required></div>
+<div class="full"><label>Repita a nova senha</label><input type="password" name="nova2" required></div></div>
+<button class="btn">Salvar senha</button></form></div>{% endblock %}

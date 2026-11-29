@@ -2,7 +2,7 @@
 {% block title %}Empréstimos{% endblock %}
 {% block content %}
 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:18px">
-  <h1 style="margin:0">Empréstimos</h1><a class="btn" href="{{ url_for('superadmin.emp_novo') }}">+ Novo empréstimo</a>
+  <h1 style="margin:0">Empréstimos</h1><a class="btn" href="{{ url_for('emp_novo') }}">+ Novo empréstimo</a>
 </div>
 <form class="filtros" method="get">
   <div><label>Devedor</label><input name="q" value="{{ busca }}" placeholder="Nome"></div>
@@ -18,8 +18,8 @@
   <tr><th>#</th><th>Devedor</th><th class="num">Emprestado</th><th class="num">Taxa</th><th>Parcelas</th><th class="num">Saldo</th><th>Próximo vencimento</th><th>Situação</th></tr>
   {% for e in lista %}
   <tr class="{{ 'late' if e.atrasado }}">
-    <td><a href="{{ url_for('superadmin.emp_detalhe', eid=e.id) }}">{{ e.id }}</a></td>
-    <td><a href="{{ url_for('superadmin.emp_detalhe', eid=e.id) }}"><strong>{{ e.devedor.nome }}</strong></a><br><span class="mut pq">{{ e.data_emprestimo|dia }}</span></td>
+    <td><a href="{{ url_for('emp_detalhe', eid=e.id) }}">{{ e.id }}</a></td>
+    <td><a href="{{ url_for('emp_detalhe', eid=e.id) }}"><strong>{{ e.devedor.nome }}</strong></a><br><span class="mut pq">{{ e.data_emprestimo|dia }}</span></td>
     <td class="num">{{ e.principal|brl }}</td><td class="num">{{ '%.2f'|format(e.taxa) }}% a.m.</td>
     <td>{{ e.qtd_pagas }}/{{ e.n_parcelas }}<div class="barra v"><i style="width:{{ (100 * e.qtd_pagas / e.n_parcelas)|round|int }}%"></i></div></td>
     <td class="num">{{ e.restante|brl }}</td>

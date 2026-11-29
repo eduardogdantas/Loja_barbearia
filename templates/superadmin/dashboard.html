@@ -14,13 +14,13 @@
 
 <div class="grid2">
   <section class="box flat">
-    <div class="hd"><h2>Precisam de atenção</h2><a href="{{ url_for('superadmin.monitor') }}">Monitoramento</a></div>
+    <div class="hd"><h2>Precisam de atenção</h2><a href="{{ url_for('monitor') }}">Monitoramento</a></div>
     {% if atencao %}
     <div class="tbl-w"><table class="tbl">
       <tr><th>Cliente</th><th>Motivo</th></tr>
       {% for c in atencao %}
       <tr>
-        <td><a href="{{ url_for('superadmin.cliente', cid=c.id) }}">{{ c.nome }}</a></td>
+        <td><a href="{{ url_for('cliente', cid=c.id) }}">{{ c.nome }}</a></td>
         <td>
           {% if c.online == false %}<span class="badge erro">Offline</span> {% endif %}
           {% if c.em_atraso %}<span class="badge aviso">Mensalidade em atraso</span> {% endif %}
@@ -33,7 +33,7 @@
   </section>
 
   <section class="box flat">
-    <div class="hd"><h2>Últimas ações</h2><a href="{{ url_for('superadmin.logs') }}">Ver tudo</a></div>
+    <div class="hd"><h2>Últimas ações</h2><a href="{{ url_for('logs') }}">Ver tudo</a></div>
     {% if logs %}
     <div class="tbl-w"><table class="tbl">
       {% for l in logs %}<tr><td class="nw mut pq">{{ l.criado_em|dt }}</td><td>{{ l.detalhe or l.acao }}</td></tr>{% endfor %}

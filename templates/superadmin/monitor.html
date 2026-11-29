@@ -4,7 +4,7 @@
 {% block content %}
 <div class="hd" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px">
   <h1 style="margin:0">Monitoramento</h1>
-  <form method="post" action="{{ url_for('superadmin.clientes_checar_todos') }}">{{ csrf() }}<input type="hidden" name="voltar" value="{{ request.path }}"><button class="btn">Atualizar todos agora</button></form>
+  <form method="post" action="{{ url_for('clientes_checar_todos') }}">{{ csrf() }}<input type="hidden" name="voltar" value="{{ request.path }}"><button class="btn">Atualizar todos agora</button></form>
 </div>
 <div class="cards">
   {{ stat('Faturamento hoje', tot_hoje|brl, 'roxo', 'soma dos clientes online') }}
@@ -18,7 +18,7 @@
   <tr><th>Cliente</th><th>Estado</th><th class="num">Latência</th><th class="num">Vendas hoje</th><th class="num">Fat. hoje</th><th class="num">Fat. mês</th><th>Última venda</th><th class="num">Estoque baixo</th><th>Caixa</th><th>Verificado</th></tr>
   {% for c in lista %}{% set s = c.snap %}
   <tr class="{{ 'late' if c.online == false }}">
-    <td><a href="{{ url_for('superadmin.cliente', cid=c.id) }}"><strong>{{ c.nome }}</strong></a>{% if c.bloqueado %} <span class="badge erro">Bloqueado</span>{% endif %}<br><span class="mut pq">{{ s.versao or '' }}</span></td>
+    <td><a href="{{ url_for('cliente', cid=c.id) }}"><strong>{{ c.nome }}</strong></a>{% if c.bloqueado %} <span class="badge erro">Bloqueado</span>{% endif %}<br><span class="mut pq">{{ s.versao or '' }}</span></td>
     <td>{% if c.online is none %}<span class="mut">-</span>{% elif c.online %}<span class="dot on"></span>Online{% else %}<span class="dot off"></span>Offline<br><span class="mut pq">{{ c.erro }}</span>{% endif %}</td>
     {% if c.online %}
     <td class="num">{{ c.latencia_ms }} ms</td><td class="num">{{ s.vendas_hoje }}</td><td class="num">{{ s.faturamento_hoje|brl }}</td><td class="num">{{ s.faturamento_mes|brl }}</td>

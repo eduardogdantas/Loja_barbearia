@@ -8,12 +8,12 @@
   <section class="box">
     <h2>Gerar mensalidades do mês</h2>
     <p class="mut pq">Cria a cobrança de cada cliente <b>ativo</b> que ainda não tem uma nessa competência, usando a mensalidade e o dia de vencimento do cadastro.</p>
-    <form method="post" action="{{ url_for('superadmin.cobranca_gerar') }}" class="acoes">
+    <form method="post" action="{{ url_for('cobranca_gerar') }}" class="acoes">
       {{ csrf() }}<input type="month" name="competencia" value="{{ comp }}" style="max-width:180px"><button class="btn">Gerar cobranças</button>
     </form>
   </section>
   <details class="novo" style="margin:0"><summary>+ Cobrança avulsa</summary><div>
-    <form method="post" action="{{ url_for('superadmin.cobranca_nova') }}">
+    <form method="post" action="{{ url_for('cobranca_nova') }}">
       {{ csrf() }}
       <div class="fg">
         <div class="full"><label>Cliente</label><select name="cliente_id" required>{% for c in clientes %}<option value="{{ c.id }}">{{ c.nome }}</option>{% endfor %}</select></div>
@@ -29,7 +29,7 @@
 
 <div class="acoes" style="margin-bottom:14px">
   {% for k, r in (('aberta','Em aberto'),('atrasada','Atrasadas'),('paga','Pagas'),('cancelada','Canceladas'),('todas','Todas')) %}
-    <a class="btn {{ '' if st == k else 'sec' }} pq" href="{{ url_for('superadmin.cobrancas', status=k) }}">{{ r }}</a>
+    <a class="btn {{ '' if st == k else 'sec' }} pq" href="{{ url_for('cobrancas', status=k) }}">{{ r }}</a>
   {% endfor %}
   <span class="mut" style="margin-left:auto">Total listado: <b>{{ total|brl }}</b></span>
 </div>
@@ -40,7 +40,7 @@
   <tr><th>Cliente</th><th>Competência</th><th>Vencimento</th><th class="num">Valor</th><th>Status</th><th></th></tr>
   {% for x in lista %}
   <tr class="{{ 'late' if x.atrasada }}">
-    <td><a href="{{ url_for('superadmin.cliente', cid=x.cliente_id) }}">{{ x.cliente.nome }}</a></td>
+    <td><a href="{{ url_for('cliente', cid=x.cliente_id) }}">{{ x.cliente.nome }}</a></td>
     <td>{{ x.competencia }}</td><td>{{ x.vencimento|dia }}</td><td class="num">{{ x.valor|brl }}</td>
     <td>{{ st_badge('atrasada' if x.atrasada else x.status) }}{% if x.pago_em %}<br><span class="mut pq">{{ x.pago_em|dt }}</span>{% endif %}</td>
     <td class="num"><div class="acoes" style="justify-content:flex-end">
@@ -48,8 +48,8 @@
         {% set msg = 'Olá ' ~ (x.cliente.responsavel or x.cliente.nome) ~ ', tudo bem? Passando para lembrar da mensalidade do sistema (' ~ x.competencia ~ ') no valor de ' ~ (x.valor|brl) ~ ', com vencimento em ' ~ (x.vencimento|dia) ~ '. Qualquer dúvida estou à disposição!' %}
         {% set w = sa_wa(x.cliente.telefone, msg) %}
         {% if w %}<a class="btn wa pq" href="{{ w }}" target="_blank" rel="noopener">Cobrar</a>{% endif %}
-        <form method="post" action="{{ url_for('superadmin.cobranca_pagar', xid=x.id) }}">{{ csrf() }}<input type="hidden" name="voltar" value="{{ request.full_path.rstrip('?') }}"><button class="btn verde pq">Paga</button></form>
-        <form method="post" action="{{ url_for('superadmin.cobranca_cancelar', xid=x.id) }}" onsubmit="return confirm('Cancelar esta cobrança?')">{{ csrf() }}<input type="hidden" name="voltar" value="{{ request.full_path.rstrip('?') }}"><button class="btn sec pq">Cancelar</button></form>
+        <form method="post" action="{{ url_for('cobranca_pagar', xid=x.id) }}">{{ csrf() }}<input type="hidden" name="voltar" value="{{ request.full_path.rstrip('?') }}"><button class="btn verde pq">Paga</button></form>
+        <form method="post" action="{{ url_for('cobranca_cancelar', xid=x.id) }}" onsubmit="return confirm('Cancelar esta cobrança?')">{{ csrf() }}<input type="hidden" name="voltar" value="{{ request.full_path.rstrip('?') }}"><button class="btn sec pq">Cancelar</button></form>
       {% endif %}
     </div></td>
   </tr>

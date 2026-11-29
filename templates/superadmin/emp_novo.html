@@ -33,7 +33,7 @@
         <div><label>Mora (% ao mês, por dia)</label><input name="mora_pct_mes" inputmode="decimal" value="{{ f.get('mora_pct_mes', '1') }}"></div>
         <div class="full"><label>Observações</label><input name="obs" maxlength="300" value="{{ f.get('obs', '') }}"></div>
       </div>
-      <div class="acoes"><button class="btn">Registrar empréstimo</button><a class="btn sec" href="{{ url_for('superadmin.emp_lista') }}">Cancelar</a></div>
+      <div class="acoes"><button class="btn">Registrar empréstimo</button><a class="btn sec" href="{{ url_for('emp_lista') }}">Cancelar</a></div>
     </section>
 
     <section class="box">
@@ -56,7 +56,7 @@
   function simular() {
     var fd = new FormData(f);
     if (!fd.get('principal') || !fd.get('taxa') || !fd.get('n_parcelas')) { return; }
-    fetch('{{ url_for("superadmin.emp_simular") }}', { method: 'POST', body: fd, headers: { 'X-CSRF': '{{ csrf_token }}' } })
+    fetch('{{ url_for("emp_simular") }}', { method: 'POST', body: fd, headers: { 'X-CSRF': '{{ csrf_token }}' } })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         body.textContent = '';

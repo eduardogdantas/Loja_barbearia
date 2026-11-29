@@ -7,7 +7,7 @@
 <div class="grid2">
   <section class="box">
     <div class="hd"><h2>Situação do sistema</h2>
-      <form method="post" action="{{ url_for('superadmin.cliente_checar', cid=c.id) }}">{{ csrf() }}<button class="btn sec pq">Verificar agora</button></form>
+      <form method="post" action="{{ url_for('cliente_checar', cid=c.id) }}">{{ csrf() }}<button class="btn sec pq">Verificar agora</button></form>
     </div>
     {% if c.online is none %}
       <p class="mut">Ainda não verificado. Preencha a URL, configure o token no cliente (veja abaixo) e clique em "Verificar agora".</p>
@@ -29,7 +29,7 @@
     {% endif %}
     <hr style="border:0;border-top:1px solid var(--linha);margin:16px 0">
     <h3>Acesso do cliente</h3>
-    <form method="post" action="{{ url_for('superadmin.cliente_bloqueio', cid=c.id) }}" class="acoes">
+    <form method="post" action="{{ url_for('cliente_bloqueio', cid=c.id) }}" class="acoes">
       {{ csrf() }}
       <input name="mensagem" placeholder="Mensagem exibida ao cliente (opcional)" style="max-width:340px">
       {% if c.bloqueado %}
@@ -47,7 +47,7 @@
     <div class="code">MONITOR_TOKEN={{ c.token }}
 APP_VERSION=1.0</div>
     <div class="acoes" style="margin-top:12px">
-      <form method="post" action="{{ url_for('superadmin.cliente_token', cid=c.id) }}" onsubmit="return confirm('Gerar novo token? O monitoramento para até você atualizar o .env do cliente.')">{{ csrf() }}<button class="btn sec pq">Gerar novo token</button></form>
+      <form method="post" action="{{ url_for('cliente_token', cid=c.id) }}" onsubmit="return confirm('Gerar novo token? O monitoramento para até você atualizar o .env do cliente.')">{{ csrf() }}<button class="btn sec pq">Gerar novo token</button></form>
       {% set w = sa_wa(c.telefone, 'Olá ' ~ (c.responsavel or c.nome) ~ ', tudo bem?') %}
       {% if w %}<a class="btn wa pq" href="{{ w }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}
       {% if c.url %}<a class="btn sec pq" href="{{ c.url }}" target="_blank" rel="noopener">Abrir sistema</a>{% endif %}
@@ -70,7 +70,7 @@ APP_VERSION=1.0</div>
       <td>{{ x.competencia }}</td><td>{{ x.vencimento|dia }}</td><td class="num">{{ x.valor|brl }}</td>
       <td>{{ st_badge('atrasada' if x.atrasada else x.status) }}</td>
       <td class="num">{% if x.status == 'aberta' %}
-        <form method="post" action="{{ url_for('superadmin.cobranca_pagar', xid=x.id) }}" class="acoes" style="justify-content:flex-end">
+        <form method="post" action="{{ url_for('cobranca_pagar', xid=x.id) }}" class="acoes" style="justify-content:flex-end">
           {{ csrf() }}<input type="hidden" name="voltar" value="{{ request.path }}">
           <button class="btn verde pq">Marcar como paga</button></form>{% endif %}</td>
     </tr>
@@ -82,7 +82,7 @@ APP_VERSION=1.0</div>
 <section class="box">
   <h2>Excluir cliente</h2>
   <p class="mut pq">Remove o cadastro e as cobranças deste cliente do painel. Não mexe no sistema dele. Digite o nome exato para confirmar.</p>
-  <form method="post" action="{{ url_for('superadmin.cliente_excluir', cid=c.id) }}" class="acoes">
+  <form method="post" action="{{ url_for('cliente_excluir', cid=c.id) }}" class="acoes">
     {{ csrf() }}<input name="confirmar" placeholder="{{ c.nome }}" style="max-width:300px" autocomplete="off">
     <button class="btn verm">Excluir</button>
   </form>

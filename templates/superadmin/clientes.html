@@ -19,7 +19,7 @@
   <tr><th>Cliente</th><th>Plano</th><th class="num">Mensalidade</th><th>Status</th><th>Sistema</th><th>Cobrança</th><th></th></tr>
   {% for c in lista %}
   <tr>
-    <td><a href="{{ url_for('superadmin.cliente', cid=c.id) }}"><strong>{{ c.nome }}</strong></a><br><span class="mut pq">{{ c.responsavel or '' }}</span></td>
+    <td><a href="{{ url_for('cliente', cid=c.id) }}"><strong>{{ c.nome }}</strong></a><br><span class="mut pq">{{ c.responsavel or '' }}</span></td>
     <td>{{ c.plano or '-' }}</td>
     <td class="num">{{ c.valor_mensal|brl }}<br><span class="mut pq">dia {{ c.dia_venc }}</span></td>
     <td>{{ st_badge(c.status) }}{% if c.bloqueado %} <span class="badge erro">Bloqueado</span>{% endif %}</td>

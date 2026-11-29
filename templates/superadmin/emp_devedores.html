@@ -4,7 +4,7 @@
 {% block content %}
 <h1>Devedores</h1>
 <details class="novo"><summary>+ Novo devedor</summary><div>
-  <form method="post" action="{{ url_for('superadmin.emp_devedor_salvar') }}">
+  <form method="post" action="{{ url_for('emp_devedor_salvar') }}">
     {{ csrf() }}
     <div class="fg">
       <div class="full"><label>Nome *</label><input name="nome" required></div>
@@ -25,7 +25,7 @@
   {% set ativos = d.emprestimos|selectattr('status', 'equalto', 'ativo')|list %}
   {% set sc = sa_score(d) %}
   <tr>
-    <td><a href="{{ url_for('superadmin.emp_devedor', did=d.id) }}"><strong>{{ d.nome }}</strong></a></td>
+    <td><a href="{{ url_for('emp_devedor', did=d.id) }}"><strong>{{ d.nome }}</strong></a></td>
     <td>{{ d.telefone or '-' }}</td>
     <td class="num">{{ ativos|length }}</td>
     <td class="num">{{ (ativos|sum(attribute='restante')) | brl }}</td>

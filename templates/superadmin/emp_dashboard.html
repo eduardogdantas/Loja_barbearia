@@ -5,8 +5,8 @@
 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:18px">
   <h1 style="margin:0">Empréstimos</h1>
   <div class="acoes">
-    <a class="btn" href="{{ url_for('superadmin.emp_novo') }}">+ Novo empréstimo</a>
-    <form method="post" action="{{ url_for('superadmin.emp_sair') }}">{{ csrf() }}<button class="btn sec">Bloquear módulo</button></form>
+    <a class="btn" href="{{ url_for('emp_novo') }}">+ Novo empréstimo</a>
+    <form method="post" action="{{ url_for('emp_sair') }}">{{ csrf() }}<button class="btn sec">Bloquear módulo</button></form>
   </div>
 </div>
 <div class="cards">
@@ -21,13 +21,13 @@
 </div>
 
 <section class="box flat">
-  <div class="hd"><h2>Parcelas atrasadas mais antigas</h2><a href="{{ url_for('superadmin.emp_vencimentos') }}">Ver todos os vencimentos</a></div>
+  <div class="hd"><h2>Parcelas atrasadas mais antigas</h2><a href="{{ url_for('emp_vencimentos') }}">Ver todos os vencimentos</a></div>
   {% if atrasadas %}
   <div class="tbl-w"><table class="tbl">
     <tr><th>Devedor</th><th>Parcela</th><th>Vencimento</th><th class="num">Dias</th><th class="num">Saldo</th></tr>
     {% for p in atrasadas %}
     <tr class="late">
-      <td><a href="{{ url_for('superadmin.emp_detalhe', eid=p.emprestimo_id) }}">{{ p.emprestimo.devedor.nome }}</a></td>
+      <td><a href="{{ url_for('emp_detalhe', eid=p.emprestimo_id) }}">{{ p.emprestimo.devedor.nome }}</a></td>
       <td>{{ p.numero }}/{{ p.emprestimo.n_parcelas }}</td><td>{{ p.vencimento|dia }}</td>
       <td class="num">{{ p.dias_atraso }}</td><td class="num">{{ p.atualizado|brl }}</td>
     </tr>

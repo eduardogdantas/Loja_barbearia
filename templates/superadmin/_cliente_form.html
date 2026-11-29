@@ -1,5 +1,5 @@
 {# Formulário de cliente. Espera a variável c (None para novo). #}
-<form method="post" action="{{ url_for('superadmin.cliente_salvar') }}">
+<form method="post" action="{{ url_for('cliente_salvar') }}">
   <input type="hidden" name="_csrf" value="{{ csrf_token }}">
   {% if c %}<input type="hidden" name="id" value="{{ c.id }}">{% endif %}
   <div class="fg">

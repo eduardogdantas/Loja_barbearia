@@ -6,14 +6,14 @@
 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:18px">
   <h1 style="margin:0">{{ d.nome }} <span class="badge {{ 'ok' if tx == 'Bom' else 'aviso' if tx == 'Regular' else 'erro' if tx == 'Ruim' else '' }}">{{ tx }}{% if sc is not none %} ({{ sc }}){% endif %}</span></h1>
   <div class="acoes">
-    <a class="btn" href="{{ url_for('superadmin.emp_novo', devedor=d.id) }}">+ Novo empréstimo</a>
+    <a class="btn" href="{{ url_for('emp_novo', devedor=d.id) }}">+ Novo empréstimo</a>
     {% set w = sa_wa(d.telefone, 'Olá ' ~ d.nome ~ ', tudo bem?') %}{% if w %}<a class="btn wa" href="{{ w }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}
   </div>
 </div>
 
 <section class="box">
   <h2>Dados</h2>
-  <form method="post" action="{{ url_for('superadmin.emp_devedor_salvar') }}">
+  <form method="post" action="{{ url_for('emp_devedor_salvar') }}">
     {{ csrf() }}<input type="hidden" name="id" value="{{ d.id }}">
     <div class="fg">
       <div class="full"><label>Nome *</label><input name="nome" required value="{{ d.nome }}"></div>
@@ -33,7 +33,7 @@
     <tr><th>#</th><th>Data</th><th class="num">Emprestado</th><th>Parcelas</th><th class="num">Saldo</th><th>Situação</th></tr>
     {% for e in d.emprestimos|sort(attribute='id', reverse=true) %}
     <tr class="{{ 'late' if e.atrasado }}">
-      <td><a href="{{ url_for('superadmin.emp_detalhe', eid=e.id) }}">{{ e.id }}</a></td><td>{{ e.data_emprestimo|dia }}</td>
+      <td><a href="{{ url_for('emp_detalhe', eid=e.id) }}">{{ e.id }}</a></td><td>{{ e.data_emprestimo|dia }}</td>
       <td class="num">{{ e.principal|brl }}</td><td>{{ e.qtd_pagas }}/{{ e.n_parcelas }}</td><td class="num">{{ e.restante|brl }}</td>
       <td>{% if e.status == 'quitado' %}<span class="badge ok">Quitado</span>{% elif e.status == 'cancelado' %}<span class="badge">Cancelado</span>{% elif e.atrasado %}<span class="badge erro">Em atraso</span>{% else %}<span class="badge info">Em dia</span>{% endif %}</td>
     </tr>
