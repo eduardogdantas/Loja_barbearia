@@ -21,7 +21,7 @@
     <td><a href="{{ url_for('emp_detalhe', eid=e.id) }}">{{ e.id }}</a></td>
     <td><a href="{{ url_for('emp_detalhe', eid=e.id) }}"><strong>{{ e.devedor.nome }}</strong></a><br><span class="mut pq">{{ e.data_emprestimo|dia }}</span></td>
     <td class="num">{{ e.principal|brl }}</td><td class="num">{{ '%.2f'|format(e.taxa) }}% a.m.</td>
-    <td>{{ e.qtd_pagas }}/{{ e.n_parcelas }}<div class="barra v"><i style="width:{{ (100 * e.qtd_pagas / e.n_parcelas)|round|int }}%"></i></div></td>
+    <td>{{ sa_prog(e) }}{% if e.tipo != 'recorrente' %}<div class="barra v"><i style="width:{{ (100 * e.qtd_pagas / e.n_parcelas)|round|int }}%"></i></div>{% endif %}</td>
     <td class="num">{{ e.restante|brl }}</td>
     <td>{{ e.proxima.vencimento|dia if e.proxima else '-' }}</td>
     <td>{% if e.status == 'quitado' %}<span class="badge ok">Quitado</span>{% elif e.status == 'cancelado' %}<span class="badge">Cancelado</span>{% elif e.atrasado %}<span class="badge erro">Em atraso</span>{% else %}<span class="badge info">Em dia</span>{% endif %}</td>

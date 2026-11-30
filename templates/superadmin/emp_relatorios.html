@@ -39,7 +39,7 @@
     {% for x in pg %}
     <tr><td class="nw">{{ x.criado_em|dt }}</td>
       <td><a href="{{ url_for('emp_detalhe', eid=x.emprestimo_id) }}">{{ x.emprestimo.devedor.nome }}</a></td>
-      <td>{{ x.parcela.numero }}/{{ x.emprestimo.n_parcelas }}</td><td class="num">{{ x.valor|brl }}</td>
+      <td>{{ sa_parc(x.parcela) }}</td><td class="num">{{ x.valor|brl }}</td>
       <td class="num">{{ x.principal|brl }}</td><td class="num">{{ x.juros|brl }}</td><td>{{ x.forma or '' }}</td></tr>
     {% endfor %}
   </table></div>

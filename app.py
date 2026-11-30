@@ -416,7 +416,17 @@ def fmt_dt(v):
 app.add_template_filter(fmt_dia, "dia")
 app.add_template_filter(fmt_dt, "dt")
 app.add_template_filter(fmt_brl, "brl")
-app.jinja_env.globals.update(csrf=csrf, sa_wa=wa_url, sa_tipos=TIPOS,
+def rot_parcela(p):
+    """'Mês 3' no recorrente (sem prazo); '3/12' nos demais."""
+    return f"Mês {p.numero}" if p.emprestimo.tipo == "recorrente" else f"{p.numero}/{p.emprestimo.n_parcelas}"
+
+def rot_progresso(e, longo=False):
+    if e.tipo == "recorrente":
+        n = e.qtd_pagas
+        return f"{n} {'mês recebido' if n == 1 else 'meses recebidos'}"
+    return f"{e.qtd_pagas} de {e.n_parcelas} parcelas" if longo else f"{e.qtd_pagas}/{e.n_parcelas}"
+
+app.jinja_env.globals.update(csrf=csrf, sa_wa=wa_url, sa_tipos=TIPOS, sa_parc=rot_parcela, sa_prog=rot_progresso,
                              sa_score=score_devedor, sa_score_txt=classificar_score)
 
 @app.context_processor
@@ -909,7 +919,7 @@ def emp_pagar(eid):
             if e.tipo == "recorrente" and p.principal_parte == 0 and not any(not x.quitada for x in e.parcelas):
                 j_prox = q2(e.principal * Decimal(e.taxa or 0) / 100)
                 prox_num = max((x.numero for x in e.parcelas), default=0) + 1
-                e.parcelas.append(Parcela(numero=prox_num, vencimento=add_months(p.vencimento, 1), valor=j_prox,
+                e.parcelas.append(Parcela(numero=prox_num, vencimento=add_months(e.primeiro_venc, prox_num - 1), valor=j_prox,
                                           principal_parte=Decimal(0), juros_parte=j_prox, pago=Decimal(0)))
                 e.n_parcelas = prox_num
         db.session.add(Pagamento(emprestimo_id=eid, parcela=p, valor=v, aplicado=aplicado, encargos=extra,
@@ -1081,7 +1091,7 @@ def emp_relatorios():
         w.writerow(["Data", "Devedor", "Emprestimo", "Parcela", "Valor", "Principal", "Juros+encargos", "Forma"])
         for x in pg:
             w.writerow([x.criado_em.strftime("%d/%m/%Y %H:%M"), x.emprestimo.devedor.nome, x.emprestimo_id,
-                        f"{x.parcela.numero}/{x.emprestimo.n_parcelas}", str(x.valor).replace(".", ","),
+                        rot_parcela(x.parcela), str(x.valor).replace(".", ","),
                         str(x.principal).replace(".", ","), str(x.juros).replace(".", ","), x.forma or ""])
         _log("relatorio_csv", f"{de} a {ate}")
         db.session.commit()

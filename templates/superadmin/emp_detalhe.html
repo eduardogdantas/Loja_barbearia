@@ -15,7 +15,7 @@
 <div class="cards">
   {{ stat('Valor emprestado', e.principal|brl, 'azul', e.tipo and sa_tipos.get(e.tipo, '') ) }}
   {{ stat('Total do contrato', e.total|brl, 'indigo', 'juros: ' ~ (e.juros_total|brl) ~ ' (' ~ ('%.2f'|format(e.taxa)) ~ '% a.m.)') }}
-  {{ stat('Já recebido', e.pago|brl, 'verde', e.qtd_pagas ~ ' de ' ~ e.n_parcelas ~ ' parcelas') }}
+  {{ stat('Já recebido', e.pago|brl, 'verde', sa_prog(e, true)) }}
   {{ stat('Falta receber', e.restante|brl, 'vermelho' if e.atrasado else 'amarelo', 'multa ' ~ ('%.2f'|format(e.multa_pct)) ~ '% + mora ' ~ ('%.2f'|format(e.mora_pct_mes)) ~ '% a.m. por dia') }}
 </div>
 {% if e.obs %}<p class="mut">Obs.: {{ e.obs }}</p>{% endif %}
@@ -42,7 +42,7 @@
     <tr><th>#</th><th>Vencimento</th><th class="num">Valor</th><th class="num">Pago</th><th class="num">Multa/mora</th><th class="num">A pagar hoje</th><th>Situação</th><th>Receber</th></tr>
     {% for p in e.parcelas %}
     <tr id="p{{ p.id }}" class="{{ 'late' if p.dias_atraso }}">
-      <td>{{ p.numero }}/{{ e.n_parcelas }}</td><td>{{ p.vencimento|dia }}</td>
+      <td>{{ sa_parc(p) }}</td><td>{{ p.vencimento|dia }}</td>
       <td class="num">{{ p.valor|brl }}</td><td class="num">{{ p.pago|brl }}</td>
       <td class="num">{{ p.encargos|brl if p.encargos else '-' }}</td>
       <td class="num"><strong>{{ p.atualizado|brl if not p.quitada else '-' }}</strong></td>
@@ -81,7 +81,7 @@
     <tr><th>Data</th><th>Parcela</th><th class="num">Recebido</th><th class="num">Principal</th><th class="num">Juros+multa</th><th>Forma</th><th></th></tr>
     {% for x in e.pagamentos %}
     <tr{% if x.estornado %} style="opacity:.5;text-decoration:line-through"{% endif %}>
-      <td class="nw">{{ x.criado_em|dt }}</td><td>{{ x.parcela.numero }}/{{ e.n_parcelas }}</td>
+      <td class="nw">{{ x.criado_em|dt }}</td><td>{{ sa_parc(x.parcela) }}</td>
       <td class="num">{{ x.valor|brl }}</td><td class="num">{{ x.principal|brl }}</td><td class="num">{{ x.juros|brl }}</td><td>{{ x.forma or '' }}</td>
       <td class="num">{% if not x.estornado %}
         <form method="post" action="{{ url_for('emp_estornar', xid=x.id) }}" onsubmit="return confirm('Estornar este pagamento?')">{{ csrf() }}<button class="btn sec pq">Estornar</button></form>

@@ -28,7 +28,7 @@
     {% for p in atrasadas %}
     <tr class="late">
       <td><a href="{{ url_for('emp_detalhe', eid=p.emprestimo_id) }}">{{ p.emprestimo.devedor.nome }}</a></td>
-      <td>{{ p.numero }}/{{ p.emprestimo.n_parcelas }}</td><td>{{ p.vencimento|dia }}</td>
+      <td>{{ sa_parc(p) }}</td><td>{{ p.vencimento|dia }}</td>
       <td class="num">{{ p.dias_atraso }}</td><td class="num">{{ p.atualizado|brl }}</td>
     </tr>
     {% endfor %}

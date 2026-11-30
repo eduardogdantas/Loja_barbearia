@@ -34,7 +34,7 @@
     {% for e in d.emprestimos|sort(attribute='id', reverse=true) %}
     <tr class="{{ 'late' if e.atrasado }}">
       <td><a href="{{ url_for('emp_detalhe', eid=e.id) }}">{{ e.id }}</a></td><td>{{ e.data_emprestimo|dia }}</td>
-      <td class="num">{{ e.principal|brl }}</td><td>{{ e.qtd_pagas }}/{{ e.n_parcelas }}</td><td class="num">{{ e.restante|brl }}</td>
+      <td class="num">{{ e.principal|brl }}</td><td>{{ sa_prog(e) }}</td><td class="num">{{ e.restante|brl }}</td>
       <td>{% if e.status == 'quitado' %}<span class="badge ok">Quitado</span>{% elif e.status == 'cancelado' %}<span class="badge">Cancelado</span>{% elif e.atrasado %}<span class="badge erro">Em atraso</span>{% else %}<span class="badge info">Em dia</span>{% endif %}</td>
     </tr>
     {% endfor %}
