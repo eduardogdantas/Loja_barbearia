@@ -15,7 +15,7 @@
 <section class="box flat">
 {% if lista %}
 <div class="tbl-w"><table class="tbl">
-  <tr><th>Cliente</th><th>Estado</th><th class="num">Latência</th><th class="num">Vendas hoje</th><th class="num">Fat. hoje</th><th class="num">Fat. mês</th><th>Última venda</th><th class="num">Estoque baixo</th><th>Caixa</th><th>Verificado</th></tr>
+  <tr><th>Cliente</th><th>Estado</th><th class="num">Latência</th><th class="num">Vendas hoje</th><th class="num">Fat. hoje</th><th class="num">Fat. mês</th><th>Última venda</th><th class="num">Estoque baixo</th><th>Caixa</th><th>Verificado</th><th class="num">Uptime 7d</th></tr>
   {% for c in lista %}{% set s = c.snap %}
   <tr class="{{ 'late' if c.online == false }}">
     <td><a href="{{ url_for('cliente', cid=c.id) }}"><strong>{{ c.nome }}</strong></a>{% if c.bloqueado %} <span class="badge erro">Bloqueado</span>{% endif %}<br><span class="mut pq">{{ s.versao or '' }}</span></td>
@@ -26,6 +26,7 @@
     <td class="num">{{ s.estoque_baixo }}</td><td>{{ 'aberto' if s.caixa_aberto else 'fechado' }}</td>
     {% else %}<td colspan="6" class="mut pq">sem dados</td>{% endif %}
     <td class="pq mut nw">{{ c.ultimo_check|dt or 'nunca' }}</td>
+    <td class="num">{% set u = up7.get(c.id) %}{{ ('%.1f'|format(u) ~ '%') if u is not none else '-' }}</td>
   </tr>
   {% endfor %}
 </table></div>

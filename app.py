@@ -18,7 +18,7 @@ Variáveis (.env):
 
 Cron:  flask --app painel checar-clientes   (a cada 5 min)   |   flask --app painel gerar-cobrancas   (dia 1)
 """
-import os, io, csv, json, time, secrets, calendar, smtplib
+import os, io, csv, json, time, secrets, calendar, smtplib, mimetypes
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, date, timedelta
 from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
@@ -35,11 +35,16 @@ from flask_login import (LoginManager, UserMixin, current_user, login_required, 
                          logout_user)
 from flask_sqlalchemy import SQLAlchemy
 from markupsafe import Markup
-from sqlalchemy import func
+from sqlalchemy import case, func
+from sqlalchemy.dialects.mysql import LONGBLOB
+from sqlalchemy.orm import deferred
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
 
 load_dotenv()
+os.environ.setdefault("TZ", "America/Recife")  # horários do painel no fuso do Brasil (Railway roda em UTC)
+if hasattr(time, "tzset"):
+    time.tzset()
 
 # ====================================================================== configuração
 _db_url = os.getenv("DATABASE_URL") or os.getenv("MYSQL_URL") or "sqlite:///painel.db"
@@ -54,7 +59,8 @@ app.config.update(
     SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=os.getenv("COOKIE_SECURE") == "1",
     REMEMBER_COOKIE_DURATION=timedelta(days=30), REMEMBER_COOKIE_SAMESITE="Lax",
-    REMEMBER_COOKIE_SECURE=os.getenv("COOKIE_SECURE") == "1")
+    REMEMBER_COOKIE_SECURE=os.getenv("COOKIE_SECURE") == "1",
+    MAX_CONTENT_LENGTH=12 * 1024 * 1024)  # uploads de contratos (limite de 10 MB por arquivo)
 if os.getenv("BEHIND_PROXY") == "1":
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 db = SQLAlchemy(app)
@@ -69,6 +75,10 @@ TIPOS = {"simples": "Juros simples (parcelas fixas)",
          "recorrente": "Só juros por mês (sem prazo definido)"}
 STATUS_CLIENTE = ("teste", "ativo", "suspenso", "cancelado")
 FORMAS = ("dinheiro", "pix", "transferencia", "outro")
+CATEG_DOC = {"contrato": "Contrato", "aditivo": "Aditivo", "comprovante": "Comprovante", "outro": "Outro"}
+EXT_DOC = {"pdf", "png", "jpg", "jpeg", "webp", "doc", "docx", "xls", "xlsx", "txt", "odt"}
+EXT_INLINE = {"pdf", "png", "jpg", "jpeg", "webp"}  # abrem no navegador; o resto só baixa
+MAX_DOC = 10 * 1024 * 1024
 
 # ====================================================================== funções puras
 def q2(v):
@@ -254,6 +264,41 @@ class SaLog(db.Model):
     ip = db.Column(db.String(60))
     criado_em = db.Column(db.DateTime, default=datetime.now, index=True)
 
+class ClienteDoc(db.Model):
+    """Contratos e documentos anexados ao cliente (guardados no banco, não somem em novo deploy)."""
+    __tablename__ = "sa_cliente_doc"
+    id = db.Column(db.Integer, primary_key=True)
+    cliente_id = db.Column(db.Integer, db.ForeignKey("sa_cliente.id"), nullable=False, index=True)
+    cliente = db.relationship(ClienteSaas, backref=db.backref("docs", cascade="all, delete-orphan"))
+    categoria = db.Column(db.String(20), nullable=False, default="contrato")
+    nome = db.Column(db.String(200), nullable=False)
+    mimetype = db.Column(db.String(100))
+    tamanho = db.Column(db.Integer, nullable=False, default=0)
+    validade = db.Column(db.Date)  # fim da vigência (contrato/aditivo): gera aviso na visão geral
+    obs = db.Column(db.String(200))
+    enviado_por = db.Column(db.String(150))
+    enviado_em = db.Column(db.DateTime, default=datetime.now)
+    conteudo = deferred(db.Column(db.LargeBinary().with_variant(LONGBLOB(), "mysql"), nullable=False))
+
+    @property
+    def ext(self):
+        return self.nome.rsplit(".", 1)[-1].lower() if "." in self.nome else ""
+
+    @property
+    def dias_validade(self):
+        return (self.validade - date.today()).days if self.validade else None
+
+class CheckLog(db.Model):
+    """Histórico das verificações de cada cliente (uptime, latência e incidentes)."""
+    __tablename__ = "sa_check"
+    id = db.Column(db.Integer, primary_key=True)
+    cliente_id = db.Column(db.Integer, db.ForeignKey("sa_cliente.id"), nullable=False, index=True)
+    cliente = db.relationship(ClienteSaas, backref=db.backref("checks", cascade="all, delete-orphan"))
+    quando = db.Column(db.DateTime, default=datetime.now, index=True)
+    online = db.Column(db.Boolean, nullable=False)
+    latencia_ms = db.Column(db.Integer)
+    erro = db.Column(db.String(200))
+
 class Devedor(db.Model):
     __tablename__ = "emp_devedor"
     id = db.Column(db.Integer, primary_key=True)
@@ -416,6 +461,12 @@ def fmt_dt(v):
 app.add_template_filter(fmt_dia, "dia")
 app.add_template_filter(fmt_dt, "dt")
 app.add_template_filter(fmt_brl, "brl")
+
+def fmt_tam(n):
+    n = n or 0
+    return f"{n / 1024:.0f} KB" if n < 1024 * 1024 else f"{n / 1048576:.1f} MB".replace(".", ",")
+
+app.add_template_filter(fmt_tam, "tam")
 def rot_parcela(p):
     """'Mês 3' no recorrente (sem prazo); '3/12' nos demais."""
     return f"Mês {p.numero}" if p.emprestimo.tipo == "recorrente" else f"{p.numero}/{p.emprestimo.n_parcelas}"
@@ -497,6 +548,8 @@ def _aplicar_check(c, ok, data, ms):
     else:
         c.online = False
         c.erro = (data if isinstance(data, str) else "Resposta inválida")[:200]
+    db.session.add(CheckLog(cliente_id=c.id, quando=c.ultimo_check, online=bool(c.online),
+                            latencia_ms=ms if c.online else None, erro=c.erro))
     if antes is not None and antes != c.online:
         _log("monitor", f"{c.nome} ficou {'ONLINE' if c.online else 'OFFLINE'}" + (f" ({c.erro})" if c.erro else ""))
         if not c.online and c.status in ("ativo", "teste"):
@@ -513,8 +566,33 @@ def checar(clientes):
         res = list(ex.map(lambda c: _fetch(c.url, c.token, "/api/monitor/health"), alvo))
     for c, (ok, data, ms) in zip(alvo, res):
         _aplicar_check(c, ok, data, ms)
+    CheckLog.query.filter(CheckLog.quando < datetime.now() - timedelta(days=45)).delete(synchronize_session=False)
     db.session.commit()
     return len(alvo)
+
+def _pct(ok, n):
+    return round(100 * float(ok) / n, 2) if n else None
+
+def disponibilidade(cid):
+    """Uptime (24h, 7d, 30d), latência média, faixa das últimas verificações e incidentes de um cliente."""
+    agora = datetime.now()
+    out = {}
+    for chave, horas in (("h24", 24), ("d7", 24 * 7), ("d30", 24 * 30)):
+        n, ok, lat = db.session.query(
+            func.count(CheckLog.id), func.coalesce(func.sum(case((CheckLog.online == True, 1), else_=0)), 0),  # noqa: E712
+            func.avg(CheckLog.latencia_ms)).filter(
+            CheckLog.cliente_id == cid, CheckLog.quando >= agora - timedelta(hours=horas)).one()
+        out[chave] = dict(n=n, pct=_pct(ok, n), lat=int(lat) if lat is not None else None)
+    out["faixa"] = list(reversed(CheckLog.query.filter_by(cliente_id=cid).order_by(CheckLog.id.desc()).limit(60).all()))
+    out["incidentes"] = CheckLog.query.filter_by(cliente_id=cid, online=False).order_by(CheckLog.id.desc()).limit(10).all()
+    return out
+
+def uptime_7d():
+    rows = db.session.query(
+        CheckLog.cliente_id, func.count(CheckLog.id),
+        func.coalesce(func.sum(case((CheckLog.online == True, 1), else_=0)), 0)  # noqa: E712
+    ).filter(CheckLog.quando >= datetime.now() - timedelta(days=7)).group_by(CheckLog.cliente_id).all()
+    return {cid: _pct(ok, n) for cid, n, ok in rows}
 
 def gerar_cobrancas(comp=None):
     comp = comp or date.today().strftime("%Y-%m")
@@ -541,7 +619,15 @@ def home():
     offline = [c for c in cs if c.status in ("ativo", "teste") and c.online is False]
     mes_ini = datetime.combine(hoje.replace(day=1), datetime.min.time())
     recebido_mes = sum((x.valor for x in Cobranca.query.filter(Cobranca.status == "paga", Cobranca.pago_em >= mes_ini)), Decimal(0))
-    return render_template("superadmin/dashboard.html", n_ativos=len(ativos), n_teste=sum(1 for c in cs if c.status == "teste"),
+    venc_doc = {}  # vale o contrato/aditivo de validade mais longa de cada cliente (renovação substitui o antigo)
+    for d in ClienteDoc.query.join(ClienteSaas).filter(
+            ClienteDoc.categoria.in_(("contrato", "aditivo")), ClienteDoc.validade.isnot(None),
+            ClienteSaas.status != "cancelado").all():
+        if d.cliente_id not in venc_doc or d.validade > venc_doc[d.cliente_id].validade:
+            venc_doc[d.cliente_id] = d
+    contratos_venc = sorted((d for d in venc_doc.values() if d.validade <= hoje + timedelta(days=30)),
+                            key=lambda d: d.validade)
+    return render_template("superadmin/dashboard.html", contratos_venc=contratos_venc, n_ativos=len(ativos), n_teste=sum(1 for c in cs if c.status == "teste"),
         mrr=sum((c.valor_mensal for c in ativos), Decimal(0)), inad=len(inad),
         valor_atrasado=sum((x.valor for x in atrasadas), Decimal(0)), recebido_mes=recebido_mes,
         offline=offline, atencao=[c for c in cs if c.id in inad or c in offline or c.bloqueado],
@@ -567,7 +653,9 @@ def clientes():
 def cliente(cid):
     c = db.session.get(ClienteSaas, cid) or abort(404)
     cobs = sorted(c.cobrancas, key=lambda x: x.vencimento, reverse=True)
-    return render_template("superadmin/cliente.html", c=c, cobs=cobs, status_lista=STATUS_CLIENTE, hoje=date.today())
+    docs = ClienteDoc.query.filter_by(cliente_id=cid).order_by(ClienteDoc.id.desc()).all()
+    return render_template("superadmin/cliente.html", c=c, cobs=cobs, status_lista=STATUS_CLIENTE, hoje=date.today(),
+                           docs=docs, categ_doc=CATEG_DOC, up=disponibilidade(cid))
 
 @app.post("/clientes/salvar")
 @login_required
@@ -595,6 +683,85 @@ def cliente_salvar():
     db.session.commit()
     flash("Cliente salvo.", "ok")
     return redirect(url_for("cliente", cid=c.id))
+
+def _nome_arquivo(nome):
+    return os.path.basename((nome or "").replace("\\", "/")).strip()[:200]
+
+@app.post("/clientes/<int:cid>/docs")
+@login_required
+def doc_enviar(cid):
+    c = db.session.get(ClienteSaas, cid) or abort(404)
+    arq = request.files.get("arquivo")
+    nome = _nome_arquivo(arq.filename) if arq else ""
+    ext = nome.rsplit(".", 1)[-1].lower() if "." in nome else ""
+    if not nome:
+        flash("Escolha um arquivo para anexar.", "erro")
+    elif ext not in EXT_DOC:
+        flash("Tipo não permitido. Envie PDF, imagem (PNG/JPG/WEBP), Word, Excel, ODT ou TXT.", "erro")
+    else:
+        dados = arq.read(MAX_DOC + 1)
+        if not dados:
+            flash("O arquivo está vazio.", "erro")
+        elif len(dados) > MAX_DOC:
+            flash("Arquivo maior que 10 MB.", "erro")
+        else:
+            cat = request.form.get("categoria")
+            db.session.add(ClienteDoc(
+                cliente_id=c.id, categoria=cat if cat in CATEG_DOC else "contrato", nome=nome,
+                mimetype=mimetypes.guess_type(nome)[0] or "application/octet-stream", tamanho=len(dados),
+                validade=_date(request.form.get("validade")), obs=request.form.get("obs", "").strip()[:200],
+                enviado_por=current_user.email, conteudo=dados))
+            _log("cliente_doc", f"{c.nome}: anexou {nome}")
+            db.session.commit()
+            flash("Arquivo anexado.", "ok")
+    return redirect(url_for("cliente", cid=cid) + "#docs")
+
+@app.get("/clientes/<int:cid>/docs/<int:did>")
+@login_required
+def doc_baixar(cid, did):
+    d = ClienteDoc.query.filter_by(id=did, cliente_id=cid).first() or abort(404)
+    inline = request.args.get("ver") == "1" and d.ext in EXT_INLINE
+    r = Response(bytes(d.conteudo), mimetype=d.mimetype or "application/octet-stream")
+    r.headers["Content-Disposition"] = (f"{'inline' if inline else 'attachment'}; filename=\"documento.{d.ext or 'bin'}\"; "
+                                        f"filename*=UTF-8''{quote(d.nome)}")
+    r.headers["X-Content-Type-Options"] = "nosniff"
+    r.headers["Cache-Control"] = "private, no-store"
+    return r
+
+@app.post("/clientes/<int:cid>/docs/<int:did>/excluir")
+@login_required
+def doc_excluir(cid, did):
+    d = ClienteDoc.query.filter_by(id=did, cliente_id=cid).first() or abort(404)
+    _log("cliente_doc", f"{d.cliente.nome}: removeu {d.nome}")
+    db.session.delete(d)
+    db.session.commit()
+    flash("Arquivo removido.", "ok")
+    return redirect(url_for("cliente", cid=cid) + "#docs")
+
+@app.errorhandler(413)
+def _arquivo_grande(e):
+    flash("Arquivo grande demais (máximo de 10 MB).", "erro")
+    return redirect(request.referrer or url_for("clientes"))
+
+def _csv(nome, cab, linhas):
+    out = io.StringIO()
+    w = csv.writer(out, delimiter=";")
+    w.writerow(cab)
+    w.writerows(linhas)
+    return Response("\ufeff" + out.getvalue(), mimetype="text/csv",
+                    headers={"Content-Disposition": f"attachment; filename={nome}"})
+
+@app.get("/clientes/exportar.csv")
+@login_required
+def clientes_csv():
+    cs = ClienteSaas.query.order_by(ClienteSaas.nome).all()
+    return _csv(f"clientes_{date.today()}.csv",
+                ["Cliente", "Responsável", "Telefone", "E-mail", "URL", "Plano", "Mensalidade", "Dia venc.", "Status",
+                 "Bloqueado", "Sistema", "Em atraso", "Desde"],
+                [[c.nome, c.responsavel or "", c.telefone or "", c.email or "", c.url or "", c.plano or "",
+                  str(c.valor_mensal).replace(".", ","), c.dia_venc, c.status, "sim" if c.bloqueado else "não",
+                  "-" if c.online is None else ("online" if c.online else "offline"),
+                  "sim" if c.em_atraso else "não", fmt_dia(c.inicio)] for c in cs])
 
 @app.post("/clientes/<int:cid>/status")
 @login_required
@@ -680,6 +847,20 @@ def cobrancas():
                            clientes=ClienteSaas.query.filter(ClienteSaas.status != "cancelado").order_by(ClienteSaas.nome).all(),
                            comp=date.today().strftime("%Y-%m"), formas=FORMAS)
 
+@app.get("/cobrancas/exportar.csv")
+@login_required
+def cobrancas_csv():
+    st = request.args.get("status", "aberta")
+    q = Cobranca.query.join(ClienteSaas)
+    if st == "atrasada":
+        q = q.filter(Cobranca.status == "aberta", Cobranca.vencimento < date.today())
+    elif st in ("aberta", "paga", "cancelada"):
+        q = q.filter(Cobranca.status == st)
+    lista = q.order_by(Cobranca.vencimento.desc()).all()
+    return _csv(f"cobrancas_{st}_{date.today()}.csv", ["Cliente", "Competência", "Vencimento", "Valor", "Status", "Pago em"],
+                [[x.cliente.nome, x.competencia, fmt_dia(x.vencimento), str(x.valor).replace(".", ","),
+                  "atrasada" if x.atrasada else x.status, fmt_dt(x.pago_em)] for x in lista])
+
 @app.post("/cobrancas/gerar")
 @login_required
 def cobranca_gerar():
@@ -738,7 +919,7 @@ def cobranca_cancelar(xid):
 @login_required
 def monitor():
     cs = ClienteSaas.query.filter(ClienteSaas.status != "cancelado").order_by(ClienteSaas.nome).all()
-    return render_template("superadmin/monitor.html", lista=cs,
+    return render_template("superadmin/monitor.html", lista=cs, up7=uptime_7d(),
                            tot_hoje=sum((Decimal(str(c.snap.get("faturamento_hoje", 0))) for c in cs if c.online), Decimal(0)),
                            tot_mes=sum((Decimal(str(c.snap.get("faturamento_mes", 0))) for c in cs if c.online), Decimal(0)))
 
@@ -789,6 +970,8 @@ def metricas():
     em_atraso = sum((p.restante for p in atraso), Decimal(0))
     capital = sum((q2(p.principal_parte * p.restante / p.valor) for p in abertas if p.valor), Decimal(0))
     pg = Pagamento.query.filter(Pagamento.estornado == False, Pagamento.criado_em >= mes_ini).all()  # noqa: E712
+    fim_mes = date(hoje.year, hoje.month, calendar.monthrange(hoje.year, hoje.month)[1])
+    ini_hoje = datetime.combine(hoje, datetime.min.time())
     emprestado = db.session.query(func.coalesce(func.sum(Emprestimo.principal), 0)).filter(
         Emprestimo.status.in_(("ativo", "quitado"))).scalar()
     return dict(
@@ -798,7 +981,10 @@ def metricas():
         prox7=sum((p.restante for p in abertas if hoje <= p.vencimento <= hoje + timedelta(days=7)), Decimal(0)),
         vence_hoje=sum((p.restante for p in abertas if p.vencimento == hoje), Decimal(0)),
         juros_mes=sum((x.juros for x in pg), Decimal(0)),
-        recebido_mes=sum((x.valor for x in pg), Decimal(0)),
+        recebido_mes=sum((x.valor for x in pg), Decimal(0)), n_pag_mes=len(pg),
+        principal_mes=sum((x.principal for x in pg), Decimal(0)),
+        recebido_hoje=sum((x.valor for x in pg if x.criado_em >= ini_hoje), Decimal(0)),
+        a_receber_mes=sum((p.restante for p in abertas if hoje.replace(day=1) <= p.vencimento <= fim_mes), Decimal(0)),
         emprestado=Decimal(emprestado or 0),
         n_ativos=Emprestimo.query.filter_by(status="ativo").count(),
         n_devedores_atraso=len({p.emprestimo.devedor_id for p in atraso}))
@@ -809,7 +995,10 @@ def emp_home():
     atrasadas = Parcela.query.join(Emprestimo).filter(
         Emprestimo.status == "ativo", Parcela.pago < Parcela.valor, Parcela.vencimento < date.today()
     ).order_by(Parcela.vencimento).limit(8).all()
-    return render_template("superadmin/emp_dashboard.html", m=metricas(), atrasadas=atrasadas)
+    mes_ini = datetime.combine(date.today().replace(day=1), datetime.min.time())
+    recebidos = Pagamento.query.filter(Pagamento.estornado == False, Pagamento.criado_em >= mes_ini  # noqa: E712
+                                       ).order_by(Pagamento.id.desc()).limit(10).all()
+    return render_template("superadmin/emp_dashboard.html", m=metricas(), atrasadas=atrasadas, recebidos=recebidos)
 
 @app.route("/emprestimos/lista")
 @emp_required
@@ -1038,7 +1227,7 @@ def emp_vencimentos():
     dias = min(max(to_int(request.args.get("dias"), 7), 1), 90)
     base = Parcela.query.join(Emprestimo).filter(Emprestimo.status == "ativo", Parcela.pago < Parcela.valor)
     return render_template(
-        "emp_vencimentos", dias=dias, formas=FORMAS,
+        "superadmin/emp_vencimentos.html", dias=dias, formas=FORMAS,
         atrasadas=base.filter(Parcela.vencimento < hoje).order_by(Parcela.vencimento).all(),
         hoje_l=base.filter(Parcela.vencimento == hoje).all(),
         proximas=base.filter(Parcela.vencimento > hoje, Parcela.vencimento <= hoje + timedelta(days=dias)).order_by(Parcela.vencimento).all())

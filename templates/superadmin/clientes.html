@@ -11,6 +11,7 @@
     <select name="status"><option value="">Todos</option>{% for s in status_lista %}<option value="{{ s }}" {{ 'selected' if st == s }}>{{ s|capitalize }}</option>{% endfor %}</select>
   </div>
   <button class="btn sec">Filtrar</button>
+  <a class="btn sec" href="{{ url_for('clientes_csv') }}">Exportar CSV</a>
 </form>
 
 <section class="box flat">

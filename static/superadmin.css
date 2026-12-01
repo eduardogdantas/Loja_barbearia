@@ -42,3 +42,6 @@ dl.kv{display:grid;grid-template-columns:170px 1fr;gap:8px 14px;margin:0}dl.kv d
 .login-page{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
 .login-box{width:100%;max-width:380px;margin:0}
 .login-box .logo{justify-content:center;margin-bottom:20px}
+
+.ticks{display:flex;gap:3px;flex-wrap:wrap}.ticks i{width:9px;height:26px;border-radius:3px;background:#cfd6e4}.ticks i.ok{background:#22c58b}.ticks i.off{background:#e5484d}
+input[type=file]{padding:6px 8px}

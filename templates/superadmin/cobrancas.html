@@ -31,7 +31,8 @@
   {% for k, r in (('aberta','Em aberto'),('atrasada','Atrasadas'),('paga','Pagas'),('cancelada','Canceladas'),('todas','Todas')) %}
     <a class="btn {{ '' if st == k else 'sec' }} pq" href="{{ url_for('cobrancas', status=k) }}">{{ r }}</a>
   {% endfor %}
-  <span class="mut" style="margin-left:auto">Total listado: <b>{{ total|brl }}</b></span>
+  <a class="btn sec pq" href="{{ url_for('cobrancas_csv', status=st) }}" style="margin-left:auto">Exportar CSV</a>
+  <span class="mut">Total listado: <b>{{ total|brl }}</b></span>
 </div>
 
 <section class="box flat">

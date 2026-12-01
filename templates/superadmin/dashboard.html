@@ -12,6 +12,22 @@
   {{ stat('Faturamento hoje (clientes)', fat_hoje|brl, 'roxo', 'soma dos clientes online') }}
 </div>
 
+{% if contratos_venc %}
+<section class="box flat" style="margin-bottom:18px">
+  <div class="hd"><h2>Contratos vencendo ou vencidos</h2></div>
+  <div class="tbl-w"><table class="tbl">
+    <tr><th>Cliente</th><th>Arquivo</th><th>Vigência até</th><th>Situação</th></tr>
+    {% for d in contratos_venc %}
+    <tr class="{{ 'late' if d.dias_validade < 0 }}">
+      <td><a href="{{ url_for('cliente', cid=d.cliente_id) }}#docs">{{ d.cliente.nome }}</a></td>
+      <td>{{ d.nome }}</td><td>{{ d.validade|dia }}</td>
+      <td>{% if d.dias_validade < 0 %}<span class="badge erro">Vencido há {{ -d.dias_validade }} dia(s)</span>{% else %}<span class="badge aviso">Vence em {{ d.dias_validade }} dia(s)</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+</section>
+{% endif %}
+
 <div class="grid2">
   <section class="box flat">
     <div class="hd"><h2>Precisam de atenção</h2><a href="{{ url_for('monitor') }}">Monitoramento</a></div>

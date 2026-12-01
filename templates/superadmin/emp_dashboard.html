@@ -10,15 +10,31 @@
   </div>
 </div>
 <div class="cards">
+  {{ stat('Recebido no mês', m.recebido_mes|brl, 'verde', m.n_pag_mes ~ ' recebimento(s) · hoje: ' ~ (m.recebido_hoje|brl)) }}
+  {{ stat('A receber neste mês', m.a_receber_mes|brl, 'ciano', 'parcelas que vencem até o fim do mês') }}
   {{ stat('Total a receber', m.a_receber|brl, 'azul', m.n_ativos ~ ' empréstimos ativos') }}
   {{ stat('Capital na rua', m.capital|brl, 'indigo', 'principal ainda não devolvido') }}
   {{ stat('Em atraso', m.em_atraso|brl, 'vermelho', m.n_devedores_atraso ~ ' devedor(es)') }}
   {{ stat('Inadimplência', ('%.1f'|format(m.inad)) ~ '%', 'amarelo', 'atraso sobre o total a receber') }}
   {{ stat('Vence hoje', m.vence_hoje|brl, 'ciano', 'próximos 7 dias: ' ~ (m.prox7|brl)) }}
-  {{ stat('Juros recebidos no mês', m.juros_mes|brl, 'verde', 'recebido total: ' ~ (m.recebido_mes|brl)) }}
+  {{ stat('Juros recebidos no mês', m.juros_mes|brl, 'roxo', 'principal devolvido: ' ~ (m.principal_mes|brl)) }}
   {{ stat('Total já emprestado', m.emprestado|brl, 'roxo') }}
   {{ stat('Multa e mora acumuladas', m.encargos|brl, '', 'sobre parcelas em atraso (ainda não recebido)') }}
 </div>
+
+<section class="box flat">
+  <div class="hd"><h2>Recebimentos do mês</h2><a href="{{ url_for('emp_relatorios') }}">Ver relatório completo</a></div>
+  {% if recebidos %}
+  <div class="tbl-w"><table class="tbl">
+    <tr><th>Data</th><th>Devedor</th><th>Parcela</th><th class="num">Recebido</th><th>Forma</th></tr>
+    {% for x in recebidos %}
+    <tr><td class="nw">{{ x.criado_em|dt }}</td>
+      <td><a href="{{ url_for('emp_detalhe', eid=x.emprestimo_id) }}">{{ x.emprestimo.devedor.nome }}</a></td>
+      <td>{{ sa_parc(x.parcela) }}</td><td class="num">{{ x.valor|brl }}</td><td>{{ x.forma or '' }}</td></tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<div class="vazio">Nenhum recebimento neste mês ainda.</div>{% endif %}
+</section>
 
 <section class="box flat">
   <div class="hd"><h2>Parcelas atrasadas mais antigas</h2><a href="{{ url_for('emp_vencimentos') }}">Ver todos os vencimentos</a></div>
